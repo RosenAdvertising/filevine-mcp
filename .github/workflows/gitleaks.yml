@@ -1,10 +1,8 @@
 name: gitleaks
 on:
-  # Branch pushes only. Pushes to main/master and every pull request are
-  # already covered by the CI workflow's `secrets` job, which runs the identical
-  # gitleaks 8.21.2 command; scanning them here too would just duplicate it.
-  # This workflow keeps the coverage the CI workflow does not have: a push
-  # to a branch that has no pull request open yet.
+  # Shared CI scans main/master pushes and pull requests targeting those
+  # branches. Keep secret scanning on other branch pushes, including pushes
+  # made before a pull request is opened.
   push:
     branches-ignore: [main, master]
 permissions:

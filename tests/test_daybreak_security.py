@@ -1,27 +1,14 @@
 """Daybreak review probes at the registered MCP or real setup/storage boundary."""
 
-import asyncio
 import json
 import os
 import stat
 from unittest.mock import Mock
 
 import pytest
-from mcp.types import CallToolRequestParams
 
-from filevine_mcp import client, credentials, server
-
-
-def invoke(name, arguments):
-    return asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name=name, arguments=arguments)
-        )
-    )
-
-
-def text(result):
-    return " ".join(part.text for part in result.content if hasattr(part, "text"))
+from filevine_mcp import credentials
+from mcp_test_helpers import invoke, text
 
 
 @pytest.mark.parametrize("existing", [False, True])
@@ -124,19 +111,6 @@ BAD_URLS = [
     "https://example.com\n/",
     "https://１２７.０.０.１/",
 ]
-
-
-@pytest.fixture
-def api(monkeypatch):
-    monkeypatch.setenv(
-        "FILEVINE_ALLOWED_DESTINATION_HOSTS",
-        ".example.com,8.8.8.8,2606:4700:4700::1111",
-    )
-    instance = object.__new__(client.FileVineClient)
-    instance.post = Mock(return_value={"ok": True})
-    instance.put = Mock(return_value={"ok": True})
-    monkeypatch.setattr(server, "FileVineClient", lambda: instance)
-    return instance
 
 
 @pytest.mark.parametrize("url", BAD_URLS)

@@ -6,10 +6,11 @@ from typing import Any, cast
 
 import pytest
 import requests
-from mcp_types import CallToolRequestParams, ReadResourceRequestParams
+from mcp_types import ReadResourceRequestParams
 
 from filevine_mcp import client, server
 from filevine_mcp.setup import oauth_flow, verify
+from mcp_test_helpers import first_text, invoke, request_context, text
 
 
 class Response:
@@ -199,13 +200,9 @@ def test_tool_errors_return_is_error_without_vendor_text(monkeypatch, status):
         responses.append(Response(status, body={"error": "vendor-sentinel"}))
     api = make_client(Session(responses))
     monkeypatch.setattr(server, "FileVineClient", lambda: api)
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
-    rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
+    rendered = text(result)
     if status == 400:
         expected = (
             "Error executing tool get_current_user: Filevine request failed with HTTP 400. "
@@ -252,13 +249,9 @@ def test_timeout_and_connection_errors_are_is_error_and_write_aware(
     api = make_client(Session([failure]))
     monkeypatch.setattr(server, "FileVineClient", lambda: api)
     args = {"fields_json": "{}"} if method == "create_project" else {}
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name=method, arguments=args)
-        )
-    )
+    result = invoke(method, args)
     assert result.is_error is True
-    rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
+    rendered = text(result)
     assert rendered == expected
     assert "connection-sentinel" not in rendered
 
@@ -268,13 +261,9 @@ def test_unexpected_tool_failure_is_masked(monkeypatch):
         raise RuntimeError("unknown-sentinel https://bad.example/token-secret")
 
     monkeypatch.setattr(server, "_c", fail)
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
-    rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
+    rendered = text(result)
     assert rendered.endswith(
         "Filevine request failed unexpectedly. Check configuration and try again."
     )
@@ -284,13 +273,9 @@ def test_unexpected_tool_failure_is_masked(monkeypatch):
 
 def test_missing_configuration_returns_exact_tool_error(monkeypatch):
     monkeypatch.setattr(client, "ORG_ID", "")
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
-    rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
+    rendered = text(result)
     assert rendered == (
         "Error executing tool get_current_user: FILEVINE_ORG_ID is required. "
         "Run filevine-mcp-setup."
@@ -298,16 +283,9 @@ def test_missing_configuration_returns_exact_tool_error(monkeypatch):
 
 
 def test_confirmation_refusal_returns_is_error():
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None,
-            CallToolRequestParams(
-                name="delete_task", arguments={"task_id": "task-1", "confirm": False}
-            ),
-        )
-    )
+    result = invoke("delete_task", {"task_id": "task-1", "confirm": False})
     assert result.is_error is True
-    rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
+    rendered = text(result)
     assert "confirm=True" in rendered
 
 
@@ -319,7 +297,8 @@ def test_resource_failure_is_safe_resource_error(monkeypatch):
     with pytest.raises(Exception) as err:
         asyncio.run(
             server.mcp._handle_read_resource(
-                None, ReadResourceRequestParams(uri="filevine://project_types")
+                request_context("resources/read"),
+                ReadResourceRequestParams(uri="filevine://project_types"),
             )
         )
     assert "resource-sentinel" not in str(err.value)
@@ -407,17 +386,10 @@ def test_setup_entrypoint_empty_required_inputs_fails_clearly(monkeypatch, capsy
 
 
 def test_validation_hides_rejected_values():
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None,
-            CallToolRequestParams(
-                name="list_projects", arguments={"limit": "PRIVATE_VALUE"}
-            ),
-        )
-    )
+    result = invoke("list_projects", {"limit": "PRIVATE_VALUE"})
     assert result.is_error is True
     assert (
-        result.content[0].text
+        first_text(result)
         == "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."
     )
 
@@ -430,20 +402,14 @@ def test_arbitrary_exception_types_cannot_expose_private_text(monkeypatch, error
         raise error_type("PRIVATE_VALUE")
 
     monkeypatch.setattr(server, "_c", fail)
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
     expected = (
         "Invalid tool arguments. Check the supplied values."
         if error_type is ValueError
         else "Filevine request failed unexpectedly. Check configuration and try again."
     )
-    assert (
-        result.content[0].text == "Error executing tool get_current_user: " + expected
-    )
+    assert first_text(result) == "Error executing tool get_current_user: " + expected
 
 
 def test_verify_masks_arbitrary_value_error(monkeypatch, capsys):
@@ -468,14 +434,10 @@ def test_unreadable_success_response_is_a_tool_error(monkeypatch):
 
     api = make_client(Session([Unreadable(body="invalid")]))
     monkeypatch.setattr(server, "FileVineClient", lambda: api)
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
     assert (
-        result.content[0].text
+        first_text(result)
         == "Error executing tool get_current_user: Filevine returned an unreadable response."
     )
 
@@ -485,14 +447,10 @@ def test_long_retry_after_returns_hint_without_sleep(monkeypatch):
     monkeypatch.setattr(client.time, "sleep", sleeps.append)
     api = make_client(Session([Response(429, headers={"Retry-After": "61"})]))
     monkeypatch.setattr(server, "FileVineClient", lambda: api)
-    result = asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name="get_current_user", arguments={})
-        )
-    )
+    result = invoke("get_current_user", {})
     assert result.is_error is True
     assert (
-        result.content[0].text
+        first_text(result)
         == "Error executing tool get_current_user: Filevine rate limit reached. Retry after 61 seconds."
     )
     assert sleeps == []

@@ -30,7 +30,13 @@ CLAUDE_DESKTOP_CONFIG = """{
   "mcpServers": {
     "filevine": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/filevine-mcp", "filevine-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/filevine-mcp",
+        "filevine-mcp"
+      ]
     }
   }
 }"""

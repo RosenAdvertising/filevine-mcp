@@ -11,7 +11,8 @@ class UnsafeURL(ValueError):
     """Fixed reason codes; never include the supplied URL in errors."""
 
 
-def _validate_literal_https(url: str) -> None:
+def _validate_literal_https(url: str) -> str:
+    """Validate the URL and return its normalized hostname."""
     if not isinstance(url, str) or re.search(r"[\x00-\x20\x7f\\]", url):
         raise UnsafeURL("invalid_url")
     try:
@@ -30,10 +31,7 @@ def _validate_literal_https(url: str) -> None:
         raise UnsafeURL("invalid_port")
     if "%" in host or "{" in parsed.netloc or "}" in parsed.netloc:
         raise UnsafeURL("invalid_hostname")
-    try:
-        host = host.encode("idna").decode("ascii").lower().rstrip(".")
-    except UnicodeError:
-        raise UnsafeURL("invalid_hostname") from None
+    host = _normalize_host(host)
     if host in {
         "localhost",
         "localhost.localdomain",
@@ -63,10 +61,11 @@ def _validate_literal_https(url: str) -> None:
             )
         ):
             raise UnsafeURL("invalid_hostname") from None
-        return
+        return host
     address = getattr(address, "ipv4_mapped", None) or address
     if not address.is_global or address.is_multicast or address.is_reserved:
         raise UnsafeURL("private_address")
+    return host
 
 
 DESTINATION_SETTING = "FILEVINE_ALLOWED_DESTINATION_HOSTS"
@@ -85,8 +84,7 @@ def validate_public_https(url: str) -> None:
     Exact entries match only that host; a leading dot includes subdomains.
     No resolution or request is made here: administrators own the trust list.
     """
-    _validate_literal_https(url)
-    host = _normalize_host(urlsplit(url).hostname)
+    host = _validate_literal_https(url)
     message = (
         "Destination host is not approved; configure "
         + DESTINATION_SETTING
