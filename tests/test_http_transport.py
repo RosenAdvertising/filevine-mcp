@@ -9,6 +9,7 @@ import textwrap
 import threading
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from importlib.metadata import version
 
 import httpx
@@ -111,6 +112,7 @@ def test_http_read_tool_returns_normal_result_with_existing_vendor_mocks(monkeyp
 def test_concurrent_requests_have_separate_connections_and_one_lifespan(monkeypatch):
     lowlevel = server.mcp._lowlevel_server
     entry = lowlevel.get_request_handler("tools/list")
+    assert entry is not None
     connections = []
     lifecycle = []
 
@@ -134,7 +136,7 @@ def test_concurrent_requests_have_separate_connections_and_one_lifespan(monkeypa
     monkeypatch.setitem(
         lowlevel._request_handlers,
         "tools/list",
-        type(entry)(entry.params_type, observed_list),
+        replace(entry, handler=observed_list),
     )
 
     async def check():
@@ -374,6 +376,7 @@ def test_client_disconnect_cancels_http_request(monkeypatch):
     async def check():
         lowlevel = server.mcp._lowlevel_server
         entry = lowlevel.get_request_handler("tools/list")
+        assert entry is not None
         started = asyncio.Event()
         cancelled = asyncio.Event()
 
@@ -387,7 +390,7 @@ def test_client_disconnect_cancels_http_request(monkeypatch):
         monkeypatch.setitem(
             lowlevel._request_handlers,
             "tools/list",
-            type(entry)(entry.params_type, blocked_list),
+            replace(entry, handler=blocked_list),
         )
         headers, body = _modern_request("tools/list")
         headers.update(
