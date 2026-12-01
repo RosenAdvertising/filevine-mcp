@@ -188,17 +188,17 @@ The server registers 147 tools.
 
 The server also registers three prompts and three resources.
 
-| Prompt | What it does |
-| --- | --- |
+| Prompt             | What it does                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `billing_workflow` | Guides a billing workflow for one project: review items, finalize the invoice, record the payment. Takes `project_id`. |
-| `daily_briefing` | Morning briefing: open projects needing attention, overdue tasks and pending billing. |
-| `intake_triage` | Reviews a new project's contacts, tasks, documents and billing setup. Takes `project_id`. |
+| `daily_briefing`   | Morning briefing: open projects needing attention, overdue tasks and pending billing.                                  |
+| `intake_triage`    | Reviews a new project's contacts, tasks, documents and billing setup. Takes `project_id`.                              |
 
-| Resource | What it provides |
-| --- | --- |
+| Resource                     | What it provides                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------- |
 | `filevine://classifications` | All document classification categories configured in your Filevine organisation. |
-| `filevine://project_types` | All project (matter) types configured in your Filevine organisation. |
-| `filevine://security-notes` | Security notes for the server. |
+| `filevine://project_types`   | All project (matter) types configured in your Filevine organisation.             |
+| `filevine://security-notes`  | Security notes for the server.                                                   |
 
 ## Requirements
 
@@ -237,15 +237,15 @@ Server messages that say to run `filevine-mcp-setup` mean `uv run filevine-mcp-s
 
 The server reads these variables, which you can also set in its environment:
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `FILEVINE_CLIENT_ID` | Yes (saved by setup) | Credential store | Filevine client ID. |
-| `FILEVINE_CLIENT_SECRET` | Yes (saved by setup) | Credential store | Filevine client secret. |
-| `FILEVINE_PAT` | Yes (saved by setup) | Credential store | Filevine personal access token. |
-| `FILEVINE_ORG_ID` | Yes (saved by setup) | Credential store | Filevine organization ID. |
-| `FILEVINE_REGION` | No | `us` | Filevine region: `us`, `ca` or `cjis`. Also resolved from the credential store. |
-| `FILEVINE_MCP_USE_KEYRING` | No | `1` | Set to `0` to skip the operating system keyring and use the environment and the `.env` file fallback. |
-| `FILEVINE_ALLOWED_DESTINATION_HOSTS` | No | Unset | Administrator allowlist for webhook destination hosts (see [Webhook destination allowlist](#webhook-destination-allowlist)). |
+| Variable                             | Required             | Default          | Purpose                                                                                                                      |
+| ------------------------------------ | -------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `FILEVINE_CLIENT_ID`                 | Yes (saved by setup) | Credential store | Filevine client ID.                                                                                                          |
+| `FILEVINE_CLIENT_SECRET`             | Yes (saved by setup) | Credential store | Filevine client secret.                                                                                                      |
+| `FILEVINE_PAT`                       | Yes (saved by setup) | Credential store | Filevine personal access token.                                                                                              |
+| `FILEVINE_ORG_ID`                    | Yes (saved by setup) | Credential store | Filevine organization ID.                                                                                                    |
+| `FILEVINE_REGION`                    | No                   | `us`             | Filevine region: `us`, `ca` or `cjis`. Also resolved from the credential store.                                              |
+| `FILEVINE_MCP_USE_KEYRING`           | No                   | `1`              | Set to `0` to skip the operating system keyring and use the environment and the `.env` file fallback.                        |
+| `FILEVINE_ALLOWED_DESTINATION_HOSTS` | No                   | Unset            | Administrator allowlist for webhook destination hosts (see [Webhook destination allowlist](#webhook-destination-allowlist)). |
 
 ## Usage with Claude Desktop
 
@@ -256,7 +256,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "filevine": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/filevine-mcp", "filevine-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/filevine-mcp",
+        "filevine-mcp"
+      ]
     }
   }
 }
@@ -270,13 +276,13 @@ Stdio is the default. Set `FILEVINE_MCP_TRANSPORT=streamable-http` to serve the 
 
 > **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `FILEVINE_MCP_ALLOWED_HOSTS` and `FILEVINE_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `FILEVINE_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. |
-| `FILEVINE_MCP_HOST` | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `FILEVINE_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `FILEVINE_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `FILEVINE_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
+| Variable                       | Default     | Purpose                                                                                                                                                  |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FILEVINE_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`.                                                                                                                            |
+| `FILEVINE_MCP_HOST`            | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `FILEVINE_MCP_ALLOWED_HOSTS`.   |
+| `PORT`                         | `8080`      | Port; must be an integer.                                                                                                                                |
+| `FILEVINE_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                             |
+| `FILEVINE_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
 
 Filevine credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
 
@@ -288,22 +294,22 @@ Point the MCP client at `http://127.0.0.1:8080/mcp`. Responses use the SDK's def
 
 ## Error handling
 
-A failed tool call returns an MCP error result (`isError`) with a fixed message. Errors raised while a tool runs start with `Error executing tool <name>: ` followed by the message in the table below; argument-validation messages are returned without that prefix. The server never passes a Filevine response body, a request URL, a credential or an input value back to the client.
+A failed tool call returns an MCP error result (`isError`) with a fixed message. Errors raised while a tool runs start with `Error executing tool <name>:` followed by the message in the table below; argument-validation messages are returned without that prefix. The server never passes a Filevine response body, a request URL, a credential or an input value back to the client.
 
-| Situation | What the tool returns |
-| --- | --- |
-| Setup missing or incomplete | "FILEVINE_CLIENT_ID and FILEVINE_CLIENT_SECRET are required. Run: filevine-mcp-setup", "FILEVINE_PAT is required. Run: filevine-mcp-setup" or "FILEVINE_ORG_ID is required. Run filevine-mcp-setup." |
-| Authorization failed (HTTP 401, after one automatic token request and retry) | "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize." |
-| Access denied (HTTP 403) | "Filevine access denied: the connected account lacks permission for this action (or the authorization expired; re-run filevine-mcp-setup if so)." |
-| Rate limited (HTTP 429) | "Filevine rate limit reached. Retry after N seconds." where N comes from the `Retry-After` header. |
-| Any other HTTP error status | "Filevine request failed with HTTP 500. Check account permissions and request details." (the status varies). |
-| Timeout or connection failure on a read | "Filevine request timed out or lost its connection. Check connectivity and retry." |
-| Timeout or connection failure on a write | "Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying." |
-| Response that is not valid JSON | "Filevine returned an unreadable response." |
-| Missing `confirm=true` on a guarded tool | "archive_project requires confirm=True. Confirm this action with the user before proceeding." (the tool name varies). |
-| Webhook destination not approved | "Destination must be a public HTTPS URL approved by FILEVINE_ALLOWED_DESTINATION_HOSTS; configure trusted hostnames." |
-| Invalid arguments | A message such as "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200." |
-| Anything else | "Filevine request failed unexpectedly. Check configuration and try again." |
+| Situation                                                                    | What the tool returns                                                                                                                                                                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup missing or incomplete                                                  | "FILEVINE_CLIENT_ID and FILEVINE_CLIENT_SECRET are required. Run: filevine-mcp-setup", "FILEVINE_PAT is required. Run: filevine-mcp-setup" or "FILEVINE_ORG_ID is required. Run filevine-mcp-setup." |
+| Authorization failed (HTTP 401, after one automatic token request and retry) | "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize."                                                                                                                     |
+| Access denied (HTTP 403)                                                     | "Filevine access denied: the connected account lacks permission for this action (or the authorization expired; re-run filevine-mcp-setup if so)."                                                    |
+| Rate limited (HTTP 429)                                                      | "Filevine rate limit reached. Retry after N seconds." where N comes from the `Retry-After` header.                                                                                                   |
+| Any other HTTP error status                                                  | "Filevine request failed with HTTP 500. Check account permissions and request details." (the status varies).                                                                                         |
+| Timeout or connection failure on a read                                      | "Filevine request timed out or lost its connection. Check connectivity and retry."                                                                                                                   |
+| Timeout or connection failure on a write                                     | "Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying."                                                                             |
+| Response that is not valid JSON                                              | "Filevine returned an unreadable response."                                                                                                                                                          |
+| Missing `confirm=true` on a guarded tool                                     | "archive_project requires confirm=True. Confirm this action with the user before proceeding." (the tool name varies).                                                                                |
+| Webhook destination not approved                                             | "Destination must be a public HTTPS URL approved by FILEVINE_ALLOWED_DESTINATION_HOSTS; configure trusted hostnames."                                                                                |
+| Invalid arguments                                                            | A message such as "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."                                                                             |
+| Anything else                                                                | "Filevine request failed unexpectedly. Check configuration and try again."                                                                                                                           |
 
 Every Filevine request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing) and retries, up to 3 times per request and 60 seconds of total waiting; if the next wait would exceed what is left, the tool returns the rate-limit message at once. On HTTP 401 it requests a new access token once and repeats the request. It does not retry timeouts, connection failures or 5xx responses. A failed resource read returns "Filevine resource could not be read. Check configuration and try again."
 
