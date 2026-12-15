@@ -1916,14 +1916,14 @@ def security_notes_resource() -> str:
     return """\
 # Filevine MCP — Security Notes
 
-## Confirmation-Gated Operations (SEC-E)
+## Confirmation-Gated Operations
 
-The following tools require `confirm=True` to execute. **Never pass confirm=True
-without first obtaining explicit user confirmation.** Return the tool's error
-response to the user and ask for confirmation before re-calling with confirm=True.
+These 21 tools require `confirm=True`. Present the details and obtain explicit
+user confirmation for each action before calling the tool. Never auto-confirm.
+If the tool refuses an unconfirmed action, relay the error and ask before retrying.
 
-### Destructive Operations (14 tools)
-These permanently delete or remove data:
+### Destructive Operations (15 tools)
+These archive projects, delete records or remove associations:
 
 - `archive_project` — archive a project (matter)
 - `remove_contact_from_project` — remove a contact from a project
@@ -1951,9 +1951,8 @@ These create or modify financial records:
 - `create_payment` — record a payment
 - `create_payment_and_apply` — record and apply a payment to an invoice
 
-**Agent guidance**: always present the operation details to the user and wait for
-explicit confirmation before calling any of the above tools with confirm=True.
-Auto-confirming is not permitted.
+Ask before other financial writes too. The tools to create an invoice, update it
+or mark it sent have no confirmation flag.
 """
 
 
@@ -1965,13 +1964,15 @@ def daily_briefing() -> str:
     """Morning briefing: open projects needing attention, overdue tasks, and pending billing."""
     return """You are a legal assistant. Run a morning briefing using the Filevine tools:
 
-1. List all active projects (list_projects) — note any recently opened or updated
-2. List all open tasks (list_tasks) — flag any overdue (due before today) with ⚠️
-3. List project deadlines across active matters (list_project_deadlines) — highlight upcoming 7-day deadlines
-4. List billing items needing attention (list_billing_items or get_org_billing_settings) — identify unbilled work
-5. Summarize: what needs attention today, ranked by urgency
-
-Be specific — include project names, task names, due dates, and amounts. Keep it concise."""
+1. Use `list_projects()` to identify active projects and recent changes.
+2. Use `list_tasks()` to flag overdue open tasks. Page through both lists.
+3. For each active project, substitute its ID for the project variable below.
+   Check `list_project_deadlines(project_id=project)` for deadlines in the next seven days.
+4. Review `get_project_billing_vitals(project_id=project)` for billing totals and
+   `get_project_invoices(project_id=project)` for pending invoices.
+   Billing summaries cannot enumerate unbilled items. Report missing amounts as unknown.
+5. Rank actions by urgency. Include project names, tasks, due dates and available amounts.
+   Flag incomplete coverage if any pages or project details are unavailable."""
 
 
 @mcp.prompt()
@@ -1979,45 +1980,49 @@ def intake_triage(project_id: str) -> str:
     """Triage a new or recently opened project: review contacts, tasks, documents, and billing setup."""
     return f"""Triage project {project_id} to ensure it is properly set up:
 
-1. Get the project detail — confirm project type, status, and assigned team members
-2. List contacts on the project (list_contacts with project_id={project_id}) — check a client contact is linked
-3. List tasks on the project (list_project_tasks with project_id={project_id}) — note any missing intake tasks
-4. List documents on the project (list_documents with project_id={project_id}) — check for required intake docs
-5. List notes on the project (list_project_notes with project_id={project_id}) — surface any intake flags
+1. Check type and status with `get_project(project_id={project_id!r})` and assignments with
+   `get_project_team(project_id={project_id!r})`.
+2. Use `get_project_contacts(project_id={project_id!r})` to check for a linked client.
+3. Review `list_project_tasks(project_id={project_id!r})` for missing intake tasks.
+4. Search for each required document by its actual title or a relevant keyword, for example
+   `search_documents(query='intake', project_id={project_id!r})`. If no search term is known,
+   ask for one. A search miss does not prove a document is absent.
+5. Check `list_project_notes(project_id={project_id!r})` for intake flags and
+   `get_project_billing_settings(project_id={project_id!r})` for billing setup.
 
-Output a checklist: ✅ complete, ⚠️ needs attention, ❌ missing. One line per item.
-
-IMPORTANT: if any remediation requires destructive or financial operations (see filevine://security-notes),
-present the specific action and details to the user and obtain explicit confirmation before proceeding.
-Do NOT auto-confirm any operation requiring confirm=True."""
+Output one checklist line per item (✅ complete, ⚠️ needs attention, ❌ missing).
+Mark unverified items as needing attention.
+Before any destructive or financial action, show the details and obtain explicit approval.
+See filevine://security-notes for the tools that require confirmation. Never auto-confirm."""
 
 
 @mcp.prompt()
 def billing_workflow(project_id: str) -> str:
-    """Guided billing workflow for a project: review items, finalize invoice, record payment.
+    """Review project billing and obtain approval for each financial write."""
+    return f"""Review billing for project {project_id}:
 
-    All financial write operations in this server require explicit user confirmation
-    before calling with confirm=True — never auto-confirm.
-    """
-    return f"""Run the billing workflow for project {project_id}. Follow this sequence:
+1. Check rates and codes with `get_project_billing_settings(project_id={project_id!r})`
+   and `get_project_billing_codes(project_id={project_id!r})`.
+2. Read `get_project_billing_vitals(project_id={project_id!r})` for a summary.
+   This server cannot enumerate billing items. Only look up a known item with
+   `get_billing_item(project_id={project_id!r}, billing_item_id=item)`.
+   If IDs or totals are missing, request them and report the gap. Never infer zero unbilled work.
+3. Page through `get_project_invoices(project_id={project_id!r}, limit=50, offset=0)` to find drafts.
+   Advance the offset by the number returned. Report any incomplete invoice list.
+   If the invoice ID is unknown, ask for it before any invoice action.
 
-1. List billing items (list_billing_items with project_id={project_id}) — review all unbilled line items
-2. Check billing settings (get_org_billing_settings) — confirm rate schedules and billing codes
-3. List existing invoices (list_invoices with project_id={project_id}) — check for any draft invoices
+Stop after the review unless the user requests a write. Show the exact details and
+wait for explicit approval before each action. Replace placeholders with verified values.
+Use these examples only after approval, and report each result before continuing:
 
-For each write step below, you MUST:
-  a. Present the full details of the operation to the user
-  b. Wait for explicit user confirmation (yes/no)
-  c. Only then call the tool with confirm=True
+- Add a line item with `create_billing_item(project_id={project_id!r}, description=text, amount=amount, confirm=True)`.
+- Lock a draft with `finalize_invoice(project_id={project_id!r}, invoice_id=invoice, confirm=True)`.
+- Approve it with `approve_invoice(invoice_id=invoice, confirm=True)`.
+- Record a payment with `create_payment(project_id={project_id!r}, amount=amount, confirm=True)`
+  or apply it directly with `create_payment_and_apply(project_id={project_id!r}, amount=amount, invoice_id=invoice, confirm=True)`.
 
-Write steps (confirmation required each time):
-- `create_billing_item` — add a new line item (confirm=True required)
-- `finalize_invoice` — lock the invoice for sending (confirm=True required)
-- `approve_invoice` — approve for payment processing (confirm=True required)
-- `create_payment` or `create_payment_and_apply` — record payment receipt (confirm=True required)
-
-Never pass confirm=True without receiving explicit user confirmation for that specific step.
-After each confirmed write, report what was done before proceeding to the next step."""
+Only pass the confirmation flag to tools that accept it (see filevine://security-notes).
+The tools to create, update or mark an invoice sent lack that flag. Still ask for approval."""
 
 
 STREAMABLE_HTTP_TRANSPORT = "streamable-http"
