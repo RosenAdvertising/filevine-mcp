@@ -1,8 +1,8 @@
-"""Round 2 policy regressions through registered MCP calls, with mocked transport."""
+"""Webhook destination policy regressions through registered MCP calls, with mocked transport."""
 
 import pytest
 from mcp_test_helpers import invoke, text
-from test_daybreak_security import BAD_URLS
+from test_private_storage_and_urls import BAD_URLS
 
 SETTING = "FILEVINE_ALLOWED_DESTINATION_HOSTS"
 

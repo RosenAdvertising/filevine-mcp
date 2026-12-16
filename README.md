@@ -1,241 +1,64 @@
-<p align="center"><a href="https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-banner&utm_campaign=filevine-mcp"><img src="https://image.rosenadvertising.com/datalink/readme-banner-v2.png" alt="DataLink by Rosen Advertising: don't want to install and run this yourself? Get it hosted." width="100%"></a></p>
+<p align="center"><a href="https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-banner&utm_campaign=filevine-mcp"><img src="https://image.rosenadvertising.com/datalink/readme-banner-v2.png" alt="Ask about hosting with DataLink by Rosen Advertising." width="100%"></a></p>
 
 # Filevine MCP server
 
-[![CI](https://github.com/RosenAdvertising/filevine-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/RosenAdvertising/filevine-mcp/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![MCP 2026-07-28](https://img.shields.io/badge/MCP-2026--07--28-7C3AED.svg)](https://modelcontextprotocol.io)
-[![PyPI version](https://img.shields.io/pypi/v/filevine-mcp.svg)](https://pypi.org/project/filevine-mcp/)
+**Which invoices are on project 42?**
 
-Connect Claude and other MCP clients to Filevine to manage projects, contacts, documents, tasks and billing.
+`get_project_invoices(project_id="42", limit=50, offset=0)`
 
-Filevine MCP server is a [Model Context Protocol](https://modelcontextprotocol.io) server for [Filevine](https://filevine.com), the legal case management platform. It registers 147 tools that read and write Filevine data. It runs over stdio by default, for desktop clients such as Claude Desktop, and offers an opt-in stateless Streamable HTTP mode that implements MCP specification 2026-07-28. Filevine credentials stay on the machine that runs the server: they come from the setup command and your operating system's keyring, never from the client.
+A synthetic first page shows a draft invoice for $125.
 
-## Features
+```json
+{
+  "Items": [
+    { "invoiceId": "17", "status": "Draft", "amount": 125, "currency": "USD" }
+  ],
+  "meta": {
+    "returned": 1,
+    "requested_limit": 50,
+    "has_more": null,
+    "next_offset": 1
+  }
+}
+```
 
-- **Projects (matters)**: create, update, archive and look up projects, with vitals, custom forms, collections, deadlines and appointments.
-- **Contacts**: create, update and look up contacts with addresses, emails, phones and project associations.
-- **Tasks**: create, assign, complete, pin and snooze tasks, by project or user.
-- **Notes**: create, update and pin notes, add comments, and create or remove tags.
-- **Documents and folders**: create, update, lock, unlock, move, copy and search documents, add revisions, batch upload and download, create share links, and organize documents in folders.
-- **Billing**: billing items, invoices, payments, project funds and transactions, and rate schedules.
-- **Teams**: manage project teams and organization teams.
-- **Email**: log email to projects, list project emails, and work with mailroom items.
-- **Webhooks**: subscribe to Filevine events for real-time notifications.
-- **Reference data and reports**: project types, document series, classifications and reports.
+Continue at offset 1. A single page doesn’t establish the project balance.
 
-## Tools
+## What it does
 
-The server registers 147 tools.
+This [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server connects a legal team’s assistant to [Filevine](https://filevine.com).
 
-21 of them delete, archive or remove records, change billing items, or finalize, approve or pay invoices. They take a `confirm` argument; without `confirm=true` they return an error and change nothing, for example "archive_project requires confirm=True. Confirm this action with the user before proceeding."
+- Review approaching deadlines, overdue tasks and pending invoices by project.
+- Check who is linked to a matter and search its documents by title or keyword.
+- Add notes, assign tasks, update records and manage project teams.
+- Review billing summaries, finalize invoices and record payments.
 
-<details>
-<summary>All 147 tools</summary>
+[Ask about hosting with DataLink.](https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-banner&utm_campaign=filevine-mcp)
 
-- `add_contact_to_project`
-- `add_document_revision`
-- `add_document_to_project`
-- `add_email_to_project`
-- `add_team_member_to_project`
-- `approve_invoice`
-- `archive_project`
-- `assign_task`
-- `batch_download_documents`
-- `batch_upload_documents`
-- `complete_task`
-- `confirm_batch_upload`
-- `copy_documents`
-- `create_billing_item`
-- `create_collection_item`
-- `create_contact`
-- `create_document`
-- `create_folder`
-- `create_hashtag`
-- `create_invoice`
-- `create_mailroom_item`
-- `create_note`
-- `create_note_comment`
-- `create_payment`
-- `create_payment_and_apply`
-- `create_project`
-- `create_project_appointment`
-- `create_project_deadline`
-- `create_share_link`
-- `create_task`
-- `create_team`
-- `create_webhook_subscription`
-- `delete_billing_item`
-- `delete_collection_item`
-- `delete_document`
-- `delete_folder`
-- `delete_invoice`
-- `delete_project_deadline`
-- `delete_share_link`
-- `delete_task`
-- `delete_team`
-- `delete_webhook_subscription`
-- `finalize_invoice`
-- `get_billing_item`
-- `get_collection_item`
-- `get_contact`
-- `get_contact_addresses`
-- `get_contact_emails`
-- `get_contact_phones`
-- `get_contact_projects`
-- `get_countries`
-- `get_current_user`
-- `get_document`
-- `get_document_download_locator`
-- `get_document_series`
-- `get_folder`
-- `get_invoice_pdf`
-- `get_note`
-- `get_note_comment`
-- `get_org_billing_codes`
-- `get_org_billing_settings`
-- `get_org_rate_schedules`
-- `get_payment_link`
-- `get_project`
-- `get_project_billing_codes`
-- `get_project_billing_settings`
-- `get_project_billing_vitals`
-- `get_project_contacts`
-- `get_project_deadline`
-- `get_project_form`
-- `get_project_fund_transactions`
-- `get_project_funds`
-- `get_project_invoices`
-- `get_project_team`
-- `get_project_team_member`
-- `get_project_transactions`
-- `get_project_type`
-- `get_project_vitals`
-- `get_report`
-- `get_share_link`
-- `get_task`
-- `get_team`
-- `get_user`
-- `get_user_appointments`
-- `get_user_project_access`
-- `get_user_recent_projects`
-- `get_user_tasks`
-- `get_webhook_subscription`
-- `incomplete_task`
-- `list_classifications`
-- `list_collection_items`
-- `list_contacts`
-- `list_document_series`
-- `list_documents`
-- `list_folders`
-- `list_mailroom`
-- `list_note_comments`
-- `list_notes`
-- `list_project_appointments`
-- `list_project_deadlines`
-- `list_project_emails`
-- `list_project_notes`
-- `list_project_tasks`
-- `list_project_teams`
-- `list_project_types`
-- `list_projects`
-- `list_recently_opened_documents`
-- `list_reports`
-- `list_share_links`
-- `list_tasks`
-- `list_teams`
-- `list_users`
-- `list_webhook_events`
-- `list_webhook_subscriptions`
-- `lock_document`
-- `mark_invoice_sent`
-- `move_documents`
-- `pin_note`
-- `pin_note_to_project`
-- `pin_task`
-- `remove_contact_from_project`
-- `remove_project_team_member`
-- `remove_tag_from_contacts`
-- `remove_tag_from_documents`
-- `remove_tag_from_notes`
-- `search_documents`
-- `set_project_rate_schedule`
-- `snooze_task`
-- `unlock_document`
-- `unpin_note`
-- `unpin_note_from_project`
-- `unpin_task`
-- `update_billing_item`
-- `update_collection_item`
-- `update_contact`
-- `update_document`
-- `update_folder`
-- `update_invoice`
-- `update_note`
-- `update_note_comment`
-- `update_project`
-- `update_project_contact`
-- `update_project_deadline`
-- `update_project_form`
-- `update_project_team_member`
-- `update_task`
-- `update_webhook_subscription`
+## Scope and limits
 
-</details>
+**147 live tools** (71 read · 60 write · 16 delete · 0 unavailable) · **3 prompts** · **6 fixed resources** and **1 schema template**.
 
-### Prompts and resources
+Filevine calls a matter a project. The server can write and delete records, including deadlines. Archiving a project counts as a delete. Permissions depend on your Filevine account, organization and project access. Billing items can only be read by known ID. Empty invoices and missing amounts cannot establish zero unbilled work.
 
-The server also registers three prompts and three resources.
+Most lists take `limit` (default 50, maximum 200) and `offset` (initially 0). Advance by the number returned until an empty page or a verified total. Some limits cap a vendor page locally, so a short page can be inconclusive. Document series and share links use `last_id` and `last_key`. For lists without page controls, report only what Filevine returned. Mark incomplete totals partial. Rate limits depend on Filevine. The server retries up to three times within a 60-second wait budget.
 
-| Prompt             | What it does                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `billing_workflow` | Guides a billing workflow for one project: review items, finalize the invoice, record the payment. Takes `project_id`. |
-| `daily_briefing`   | Morning briefing: open projects needing attention, overdue tasks and pending billing.                                  |
-| `intake_triage`    | Reviews a new project's contacts, tasks, documents and billing setup. Takes `project_id`.                              |
+Source version **0.4.0** uses the Python MCP SDK `>=2.3,<3` and supports MCP 2026-07-28, with legacy client compatibility. Use the locked source checkout for these features. The earlier 0.3.0 package predates HTTP support.
 
-| Resource                     | What it provides                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `filevine://classifications` | All document classification categories configured in your Filevine organisation. |
-| `filevine://project_types`   | All project (matter) types configured in your Filevine organisation.             |
-| `filevine://security-notes`  | Security notes for the server.                                                   |
+## Install
 
-## Requirements
-
-- Python 3.10+.
-- Filevine API credentials from your Filevine organisation administrator or developer portal: a client ID, a client secret and a personal access token (PAT), plus your organization ID.
-- Your Filevine region: `us`, `ca` or `cjis`.
-- An MCP client such as Claude Desktop.
-
-## Installation
-
-Install [uv](https://docs.astral.sh/uv/), then clone the repository and install its locked dependencies:
+You need Python 3.10+, [uv](https://docs.astral.sh/uv/), an MCP client and Filevine API access. Obtain client credentials and the organization ID from your Filevine administrator and a personal access token (PAT) for the intended user.
 
 ```bash
 git clone https://github.com/RosenAdvertising/filevine-mcp.git
 cd filevine-mcp
 uv sync --locked
+uv run --locked filevine-mcp-setup
 ```
 
-Releases are also published to PyPI: `pip install filevine-mcp` installs version 0.3.0, which predates the HTTP mode described below. Install from source to use HTTP mode.
+### Configuration
 
-## Configuration
-
-Run the setup command once. It prompts for your region, client ID, client secret, personal access token and organization ID, tests the credentials against Filevine, and saves them through the credential store (see [Credential storage](#credential-storage)):
-
-```bash
-uv run filevine-mcp-setup
-```
-
-Check the connection:
-
-```bash
-uv run filevine-mcp-verify
-```
-
-Server messages that say to run `filevine-mcp-setup` mean `uv run filevine-mcp-setup` from your clone.
-
-The server reads these variables, which you can also set in its environment:
+Setup asks for the region, credentials and organization ID, contacts Filevine to test authorization, then saves the settings. Run setup and your MCP client under the same operating system account. The server also accepts environment variables. See [credential storage](#credential-storage) and [.env.example](.env.example).
 
 | Variable                             | Required             | Default          | Purpose                                                                                                                      |
 | ------------------------------------ | -------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -243,13 +66,15 @@ The server reads these variables, which you can also set in its environment:
 | `FILEVINE_CLIENT_SECRET`             | Yes (saved by setup) | Credential store | Filevine client secret.                                                                                                      |
 | `FILEVINE_PAT`                       | Yes (saved by setup) | Credential store | Filevine personal access token.                                                                                              |
 | `FILEVINE_ORG_ID`                    | Yes (saved by setup) | Credential store | Filevine organization ID.                                                                                                    |
-| `FILEVINE_REGION`                    | No                   | `us`             | Filevine region: `us`, `ca` or `cjis`. Also resolved from the credential store.                                              |
+| `FILEVINE_REGION`                    | No                   | `us`             | Filevine region `us`, `ca` or `cjis`. Also resolved from the credential store.                                               |
 | `FILEVINE_MCP_USE_KEYRING`           | No                   | `1`              | Set to `0` to skip the operating system keyring and use the environment and the `.env` file fallback.                        |
 | `FILEVINE_ALLOWED_DESTINATION_HOSTS` | No                   | Unset            | Administrator allowlist for webhook destination hosts (see [Webhook destination allowlist](#webhook-destination-allowlist)). |
 
-## Usage with Claude Desktop
+## Connect a client
 
-Add the server to Claude Desktop's configuration file (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
+### Usage with Claude Desktop
+
+Add the server to Claude Desktop's configuration file (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows).
 
 ```json
 {
@@ -270,17 +95,256 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
 
 Replace `/absolute/path/to/filevine-mcp` with the path of your clone, then restart Claude Desktop. Any other stdio MCP client uses the same command and arguments.
 
-## HTTP mode
+### Claude Code
 
-Stdio is the default. Set `FILEVINE_MCP_TRANSPORT=streamable-http` to serve the stateless Streamable HTTP transport from MCP specification 2026-07-28 at `/mcp`. Each request stands alone: no initialization handshake and no `Mcp-Session-Id`. Clients on earlier protocol versions are served on the same endpoint.
+Run this in your clone after setup.
 
-> **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `FILEVINE_MCP_ALLOWED_HOSTS` and `FILEVINE_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
+```bash
+claude mcp add --transport stdio filevine -- uv run --locked --directory "$PWD" filevine-mcp
+```
+
+### Cursor
+
+Merge this entry into `.cursor/mcp.json`. Use the absolute path to your clone.
+
+```json
+{
+  "mcpServers": {
+    "filevine": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/filevine-mcp",
+        "filevine-mcp"
+      ]
+    }
+  }
+}
+```
+
+### Codex
+
+In `~/.codex/config.toml`, add this section and replace the path with your clone’s absolute path.
+
+```toml
+[mcp_servers.filevine]
+command = "uv"
+args = ["run", "--locked", "--directory", "/absolute/path/to/filevine-mcp", "filevine-mcp"]
+```
+
+## Verify
+
+```bash
+uv run --locked filevine-mcp-verify
+```
+
+This contacts Filevine to read the current user. A successful check prints `Filevine credentials verified.` Restart your client and try `get_current_user()`.
+
+## Tools
+
+Each tool publishes four standard MCP hints describing whether it is read-only, destructive, idempotent and open to external systems. Every tool here interacts with Filevine. An overwrite can be destructive and still count as a write. The last column identifies existing confirmation inputs.
+
+<!-- tools:start -->
+
+| Tool                             | Effect | Purpose                                                                | Requires `confirm` |
+| -------------------------------- | ------ | ---------------------------------------------------------------------- | ------------------ |
+| `add_contact_to_project`         | Write  | Add a contact to a project with an optional role                       | No                 |
+| `add_document_revision`          | Write  | Add a new revision to a document                                       | No                 |
+| `add_document_to_project`        | Write  | Associate a document with a project                                    | No                 |
+| `add_email_to_project`           | Write  | Add an email record to a project                                       | No                 |
+| `add_team_member_to_project`     | Write  | Add a team member to a project                                         | No                 |
+| `approve_invoice`                | Write  | Approve an invoice                                                     | Yes                |
+| `archive_project`                | Delete | Archive (soft-delete) a project                                        | Yes                |
+| `assign_task`                    | Write  | Assign a task to a user                                                | No                 |
+| `batch_download_documents`       | Write  | Request a batch download of documents                                  | No                 |
+| `batch_upload_documents`         | Write  | Initiate a batch document upload                                       | No                 |
+| `complete_task`                  | Write  | Mark a task as complete                                                | No                 |
+| `confirm_batch_upload`           | Write  | Confirm a batch document upload                                        | No                 |
+| `copy_documents`                 | Write  | Copy documents to a folder                                             | No                 |
+| `create_billing_item`            | Write  | Create a billing item (time entry or expense) on a project             | Yes                |
+| `create_collection_item`         | Write  | Create an item in a custom collection section                          | No                 |
+| `create_contact`                 | Write  | Create a new contact                                                   | No                 |
+| `create_document`                | Write  | Create a new document record                                           | No                 |
+| `create_folder`                  | Write  | Create a new document folder                                           | No                 |
+| `create_hashtag`                 | Write  | Create a hashtag for use in notes and tasks                            | No                 |
+| `create_invoice`                 | Write  | Create an invoice for a project                                        | No                 |
+| `create_mailroom_item`           | Write  | Add an item to the mailroom                                            | No                 |
+| `create_note`                    | Write  | Create a new note                                                      | No                 |
+| `create_note_comment`            | Write  | Add a comment to a note                                                | No                 |
+| `create_payment`                 | Write  | Record a payment on a project                                          | Yes                |
+| `create_payment_and_apply`       | Write  | Record a payment and apply it to an invoice                            | Yes                |
+| `create_project`                 | Write  | Create a new project                                                   | No                 |
+| `create_project_appointment`     | Write  | Create an appointment on a project                                     | No                 |
+| `create_project_deadline`        | Write  | Create a deadline on a project                                         | No                 |
+| `create_share_link`              | Write  | Create a document share link                                           | No                 |
+| `create_task`                    | Write  | Create a new task                                                      | No                 |
+| `create_team`                    | Write  | Create a new team                                                      | No                 |
+| `create_webhook_subscription`    | Write  | Create a webhook subscription for a Filevine event                     | No                 |
+| `delete_billing_item`            | Delete | Delete a billing item                                                  | Yes                |
+| `delete_collection_item`         | Delete | Delete an item from a custom collection section                        | Yes                |
+| `delete_document`                | Delete | Delete a document                                                      | Yes                |
+| `delete_folder`                  | Delete | Delete a document folder                                               | Yes                |
+| `delete_invoice`                 | Delete | Delete an invoice from a project                                       | Yes                |
+| `delete_project_deadline`        | Delete | Delete a deadline from a project immediately                           | No                 |
+| `delete_share_link`              | Delete | Delete a share link                                                    | Yes                |
+| `delete_task`                    | Delete | Delete a task                                                          | Yes                |
+| `delete_team`                    | Delete | Delete a team                                                          | Yes                |
+| `delete_webhook_subscription`    | Delete | Delete a webhook subscription                                          | Yes                |
+| `finalize_invoice`               | Write  | Finalize an invoice on a project                                       | Yes                |
+| `get_billing_item`               | Read   | Get a specific billing item on a project                               | No                 |
+| `get_collection_item`            | Read   | Get a single item from a custom collection section                     | No                 |
+| `get_contact`                    | Read   | Get a contact by ID                                                    | No                 |
+| `get_contact_addresses`          | Read   | Get one page of addresses for a contact                                | No                 |
+| `get_contact_emails`             | Read   | Get one page of email addresses for a contact                          | No                 |
+| `get_contact_phones`             | Read   | Get one page of phone numbers for a contact                            | No                 |
+| `get_contact_projects`           | Read   | Get one page of projects associated with a contact                     | No                 |
+| `get_countries`                  | Read   | Get the list of available countries for contact addresses              | No                 |
+| `get_current_user`               | Read   | Get the currently authenticated user (me)                              | No                 |
+| `get_document`                   | Read   | Get a document by ID                                                   | No                 |
+| `get_document_download_locator`  | Read   | Get a sensitive, short-lived download locator for a document           | No                 |
+| `get_document_series`            | Read   | Get a document series template by ID                                   | No                 |
+| `get_folder`                     | Read   | Get a folder by ID                                                     | No                 |
+| `get_invoice_pdf`                | Read   | Get a sensitive, short-lived PDF download URL for an invoice           | No                 |
+| `get_note`                       | Read   | Get a note by ID                                                       | No                 |
+| `get_note_comment`               | Read   | Get a specific comment on a note                                       | No                 |
+| `get_org_billing_codes`          | Read   | Get available billing codes for the organisation                       | No                 |
+| `get_org_billing_settings`       | Read   | Get the organisation's billing settings                                | No                 |
+| `get_org_rate_schedules`         | Read   | Get rate schedules for the organisation                                | No                 |
+| `get_payment_link`               | Read   | Get the sensitive online payment link for a project                    | No                 |
+| `get_project`                    | Read   | Get a project by ID                                                    | No                 |
+| `get_project_billing_codes`      | Read   | Get available billing codes for a project                              | No                 |
+| `get_project_billing_settings`   | Read   | Get billing settings for a project                                     | No                 |
+| `get_project_billing_vitals`     | Read   | Get billing vitals (summary) for a project                             | No                 |
+| `get_project_contacts`           | Read   | Get one page of contacts associated with a project                     | No                 |
+| `get_project_deadline`           | Read   | Get a specific deadline on a project                                   | No                 |
+| `get_project_form`               | Read   | Get a custom form section on a project by selector name                | No                 |
+| `get_project_fund_transactions`  | Read   | Get trust/retainer fund transaction history for a project              | No                 |
+| `get_project_funds`              | Read   | Get trust/retainer fund balances for a project                         | No                 |
+| `get_project_invoices`           | Read   | Get one page of invoices for a project                                 | No                 |
+| `get_project_team`               | Read   | Get the team members assigned to a project                             | No                 |
+| `get_project_team_member`        | Read   | Get a specific team member on a project                                | No                 |
+| `get_project_transactions`       | Read   | Get one page of billing transactions for a project                     | No                 |
+| `get_project_type`               | Read   | Get a specific project type by ID                                      | No                 |
+| `get_project_vitals`             | Read   | Get the vitals (key fields) for a project                              | No                 |
+| `get_report`                     | Read   | Get a specific report by ID                                            | No                 |
+| `get_share_link`                 | Read   | Get a sensitive document share link                                    | No                 |
+| `get_task`                       | Read   | Get a task by ID                                                       | No                 |
+| `get_team`                       | Read   | Get a team by ID                                                       | No                 |
+| `get_user`                       | Read   | Get a user by ID                                                       | No                 |
+| `get_user_appointments`          | Read   | Get appointments for a user                                            | No                 |
+| `get_user_project_access`        | Read   | Get the list of projects a user has access to                          | No                 |
+| `get_user_recent_projects`       | Read   | Get recently accessed projects for a user                              | No                 |
+| `get_user_tasks`                 | Read   | Get tasks assigned to a user                                           | No                 |
+| `get_webhook_subscription`       | Read   | Get a specific webhook subscription                                    | No                 |
+| `incomplete_task`                | Write  | Mark a completed task as incomplete                                    | No                 |
+| `list_classifications`           | Read   | List document classification categories                                | No                 |
+| `list_collection_items`          | Read   | List items in a custom collection section of a project                 | No                 |
+| `list_contacts`                  | Read   | List one page of contacts                                              | No                 |
+| `list_document_series`           | Read   | List one page of document series templates                             | No                 |
+| `list_documents`                 | Read   | List one page of documents                                             | No                 |
+| `list_folders`                   | Read   | List document folders newest first, optionally sorting by name         | No                 |
+| `list_mailroom`                  | Read   | List one page of items in the mailroom                                 | No                 |
+| `list_note_comments`             | Read   | List note comments, newest first by default                            | No                 |
+| `list_notes`                     | Read   | List one page of notes across projects                                 | No                 |
+| `list_project_appointments`      | Read   | List one page of appointments for a project                            | No                 |
+| `list_project_deadlines`         | Read   | List one page of deadlines for a project                               | No                 |
+| `list_project_emails`            | Read   | List emails associated with a project                                  | No                 |
+| `list_project_notes`             | Read   | List one page of notes on a project                                    | No                 |
+| `list_project_tasks`             | Read   | List one page of tasks on a specific project                           | No                 |
+| `list_project_teams`             | Read   | List teams assigned to a project                                       | No                 |
+| `list_project_types`             | Read   | List one page of project (matter) types configured in the organisation | No                 |
+| `list_projects`                  | Read   | List one page of projects in the requested order                       | No                 |
+| `list_recently_opened_documents` | Read   | List recently opened documents for the current user                    | No                 |
+| `list_reports`                   | Read   | List one page of available reports                                     | No                 |
+| `list_share_links`               | Read   | List one page of document share links                                  | No                 |
+| `list_tasks`                     | Read   | List one page of tasks across projects                                 | No                 |
+| `list_teams`                     | Read   | List teams in the organisation                                         | No                 |
+| `list_users`                     | Read   | List one page of users in the organisation                             | No                 |
+| `list_webhook_events`            | Read   | List available webhook event types                                     | No                 |
+| `list_webhook_subscriptions`     | Read   | List active webhook subscriptions                                      | No                 |
+| `lock_document`                  | Write  | Lock a document to prevent editing                                     | No                 |
+| `mark_invoice_sent`              | Write  | Mark an invoice as sent                                                | No                 |
+| `move_documents`                 | Write  | Move documents to a folder                                             | No                 |
+| `pin_note`                       | Write  | Pin a note                                                             | No                 |
+| `pin_note_to_project`            | Write  | Pin a note to a project                                                | No                 |
+| `pin_task`                       | Write  | Pin a task                                                             | No                 |
+| `remove_contact_from_project`    | Delete | Remove a contact from a project                                        | Yes                |
+| `remove_project_team_member`     | Delete | Remove a team member from a project                                    | Yes                |
+| `remove_tag_from_contacts`       | Delete | Remove a tag from all contacts that have it                            | Yes                |
+| `remove_tag_from_documents`      | Delete | Remove a tag from all documents that have it                           | Yes                |
+| `remove_tag_from_notes`          | Delete | Remove a tag from all notes that have it                               | Yes                |
+| `search_documents`               | Read   | Search a project's documents by title or keyword                       | No                 |
+| `set_project_rate_schedule`      | Write  | Set the rate schedule for a project                                    | No                 |
+| `snooze_task`                    | Write  | Snooze a task until a future date (ISO 8601 format)                    | No                 |
+| `unlock_document`                | Write  | Unlock a document to allow editing                                     | No                 |
+| `unpin_note`                     | Write  | Unpin a note                                                           | No                 |
+| `unpin_note_from_project`        | Write  | Unpin a note from a project                                            | No                 |
+| `unpin_task`                     | Write  | Unpin a task                                                           | No                 |
+| `update_billing_item`            | Write  | Update a billing item on a project                                     | Yes                |
+| `update_collection_item`         | Write  | Update an item in a custom collection section                          | No                 |
+| `update_contact`                 | Write  | Update a contact                                                       | No                 |
+| `update_document`                | Write  | Update a document's metadata                                           | No                 |
+| `update_folder`                  | Write  | Update a document folder                                               | No                 |
+| `update_invoice`                 | Write  | Update an invoice on a project                                         | No                 |
+| `update_note`                    | Write  | Update a note                                                          | No                 |
+| `update_note_comment`            | Write  | Update a comment on a note                                             | No                 |
+| `update_project`                 | Write  | Update a project                                                       | No                 |
+| `update_project_contact`         | Write  | Update a contact's role or attributes on a project                     | No                 |
+| `update_project_deadline`        | Write  | Update a deadline on a project                                         | No                 |
+| `update_project_form`            | Write  | Update a custom form section on a project                              | No                 |
+| `update_project_team_member`     | Write  | Update a team member's role on a project                               | No                 |
+| `update_task`                    | Write  | Update a task                                                          | No                 |
+| `update_webhook_subscription`    | Write  | Update a webhook subscription                                          | No                 |
+
+<!-- tools:end -->
+
+## Prompts
+
+<!-- prompts:start -->
+
+| Prompt             | Inputs       | Outcome                                                                                            |
+| ------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `daily_briefing`   | None         | Rank deadlines, overdue tasks and pending invoices, with gaps by project.                          |
+| `intake_triage`    | `project_id` | Check team assignments, linked contacts, tasks, document matches and billing setup.                |
+| `billing_workflow` | `project_id` | Review billing vitals and invoices, identify missing data and separate optional financial actions. |
+
+<!-- prompts:end -->
+
+## Resources
+
+<!-- resources:start -->
+
+| Resource                      | Source              | Contents                                                                                   |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| `filevine://capabilities`     | Local JSON          | Operation groups, effects, paging bounds, arguments and URIs.                              |
+| `filevine://guide/workflows`  | Local Markdown      | ID lookups, filters, page controls and project workflows.                                  |
+| `filevine://reference/safety` | Local Markdown      | Permissions, confirmation inputs, error handling and retry limits.                         |
+| `filevine://security-notes`   | Local Markdown      | Compatibility alias for the safety reference.                                              |
+| `filevine://project_types`    | Live JSON           | First page of up to 50 project types.                                                      |
+| `filevine://classifications`  | Live JSON           | Document categories returned in one unpaged Filevine response.                             |
+| `filevine://schema/{entity}`  | Local JSON template | Registered create and update schemas for an entity such as `project`, `contact` or `task`. |
+
+<!-- resources:end -->
+
+## Safety
+
+**Check the target before making changes.** Filevine permissions and client approval settings control access. The existing `confirm` input guards against accidental execution. Of the 16 delete operations, 15 require `confirm=true`. **`delete_project_deadline` acts immediately** with the project and deadline IDs. `archive_project` requires confirmation and soft-deletes the project.
+
+Six financial operations also require `confirm=true`. Other financial changes, including `create_invoice`, `update_invoice`, `mark_invoice_sent` and `set_project_rate_schedule`, take effect without that input. Omitting a required confirmation returns an error before sending the request. Check whether a payment or other change succeeded before repeating it.
+
+### HTTP mode
+
+Stdio is the default. Set `FILEVINE_MCP_TRANSPORT=streamable-http` to serve the stateless Streamable HTTP transport from MCP specification 2026-07-28 at `/mcp`. Each modern request stands alone without an initialization handshake or `Mcp-Session-Id`. Clients on earlier protocol versions are served on the same endpoint.
+
+> **Warning — this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `FILEVINE_MCP_ALLOWED_HOSTS` and `FILEVINE_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding. Direct callers can still reach the service. A proxy in front of it needs connection and idle timeouts because a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
 | Variable                       | Default     | Purpose                                                                                                                                                  |
 | ------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FILEVINE_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`.                                                                                                                            |
-| `FILEVINE_MCP_HOST`            | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `FILEVINE_MCP_ALLOWED_HOSTS`.   |
-| `PORT`                         | `8080`      | Port; must be an integer.                                                                                                                                |
+| `FILEVINE_MCP_HOST`            | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks. Any other value requires `FILEVINE_MCP_ALLOWED_HOSTS`.   |
+| `PORT`                         | `8080`      | Integer port.                                                                                                                                            |
 | `FILEVINE_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                             |
 | `FILEVINE_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
 
@@ -292,33 +356,31 @@ FILEVINE_MCP_TRANSPORT=streamable-http PORT=8080 uv run --locked filevine-mcp
 
 Point the MCP client at `http://127.0.0.1:8080/mcp`. Responses use the SDK's default streaming mode, so a client that disconnects cancels its request.
 
-## Error handling
+### Error handling
 
-A failed tool call returns an MCP error result (`isError`) with a fixed message. Errors raised while a tool runs start with `Error executing tool <name>:` followed by the message in the table below; argument-validation messages are returned without that prefix. The server never passes a Filevine response body, a request URL, a credential or an input value back to the client.
+Failed tool calls set `isError` and return a code, a safe explanation and a recovery step. Filevine response bodies, credentials, URLs and rejected values stay out of these errors.
 
-| Situation                                                                    | What the tool returns                                                                                                                                                                                |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Setup missing or incomplete                                                  | "FILEVINE_CLIENT_ID and FILEVINE_CLIENT_SECRET are required. Run: filevine-mcp-setup", "FILEVINE_PAT is required. Run: filevine-mcp-setup" or "FILEVINE_ORG_ID is required. Run filevine-mcp-setup." |
-| Authorization failed (HTTP 401, after one automatic token request and retry) | "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize."                                                                                                                     |
-| Access denied (HTTP 403)                                                     | "Filevine access denied: the connected account lacks permission for this action (or the authorization expired; re-run filevine-mcp-setup if so)."                                                    |
-| Rate limited (HTTP 429)                                                      | "Filevine rate limit reached. Retry after N seconds." where N comes from the `Retry-After` header.                                                                                                   |
-| Any other HTTP error status                                                  | "Filevine request failed with HTTP 500. Check account permissions and request details." (the status varies).                                                                                         |
-| Timeout or connection failure on a read                                      | "Filevine request timed out or lost its connection. Check connectivity and retry."                                                                                                                   |
-| Timeout or connection failure on a write                                     | "Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying."                                                                             |
-| Response that is not valid JSON                                              | "Filevine returned an unreadable response."                                                                                                                                                          |
-| Missing `confirm=true` on a guarded tool                                     | "archive_project requires confirm=True. Confirm this action with the user before proceeding." (the tool name varies).                                                                                |
-| Webhook destination not approved                                             | "Destination must be a public HTTPS URL approved by FILEVINE_ALLOWED_DESTINATION_HOSTS; configure trusted hostnames."                                                                                |
-| Invalid arguments                                                            | A message such as "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."                                                                             |
-| Anything else                                                                | "Filevine request failed unexpectedly. Check configuration and try again."                                                                                                                           |
+| Code                | What to do                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `AUTH_FAILED`       | Check your organization and region, then run setup again. A 401 triggers one token refresh and retry. |
+| `PERMISSION_DENIED` | Ask your Filevine administrator to check the app scopes and project role.                             |
+| `NOT_FOUND`         | Look up the record again and verify its project.                                                      |
+| `VALIDATION_ERROR`  | Check the named field, required arguments and any confirmation input.                                 |
+| `RATE_LIMITED`      | Wait for the reported delay before trying again.                                                      |
+| `UPSTREAM_ERROR`    | Check Filevine service status and verify any attempted change.                                        |
+| `TIMEOUT`           | Check connectivity and the outcome of a write before repeating it.                                    |
+| `UNSUPPORTED`       | Check the actions available for this account in Filevine.                                             |
 
-Every Filevine request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing) and retries, up to 3 times per request and 60 seconds of total waiting; if the next wait would exceed what is left, the tool returns the rate-limit message at once. On HTTP 401 it requests a new access token once and repeats the request. It does not retry timeouts, connection failures or 5xx responses. A failed resource read returns "Filevine resource could not be read. Check configuration and try again."
+Filevine requests use a 30-second timeout. For HTTP 429, the server respects `Retry-After` (default 10 seconds). It stops if the next wait would exceed the remaining budget. It does not retry timeouts, connection failures or server errors automatically.
 
-At startup the server exits with a message on stderr and a non-zero status when `FILEVINE_MCP_TRANSPORT` is neither `stdio` nor `streamable-http`, when `PORT` is not an integer, or when a non-loopback `FILEVINE_MCP_HOST` is set without `FILEVINE_MCP_ALLOWED_HOSTS`.
+## Security and privacy
 
-## Credential storage
+The server sends tool arguments to your configured Filevine region and returns results to your MCP client. Choose a client allowed to handle matter data. Protect document links and billing details. Diagnostics report operation names, failure categories and wait times. Report suspected security issues privately using [the security policy](SECURITY.md).
+
+### Credential storage
 
 By default credentials are stored in your operating system's native secret store
-via the cross-platform [`keyring`](https://github.com/jaraco/keyring) library:
+via the cross-platform [`keyring`](https://github.com/jaraco/keyring) library.
 
 | OS      | Backend                                  |
 | ------- | ---------------------------------------- |
@@ -340,9 +402,9 @@ and writes fail closed if private permissions cannot be established.
 
 **Read order.** A credential already set in the process environment wins. Otherwise the server reads the OS keyring, then the `.env` file fallback. To make a secret rotated in the keyring take effect, unset `FILEVINE_CLIENT_ID` and `FILEVINE_CLIENT_SECRET` in the shell that starts the server.
 
-## Authentication notes
+### Authentication notes
 
-Filevine authorizes with a personal access token (PAT) together with your client ID and client secret: the server posts them to your region's identity host (`/connect/token`) and receives an access token. No browser authorization is required. Access tokens are cached and requested again when they expire. Three regions are supported with separate API and identity hosts:
+Filevine authorizes with a personal access token (PAT) together with your client ID and client secret. The server posts them to your region's identity host (`/connect/token`) and receives an access token. No browser authorization is required. Access tokens are cached and requested again when they expire. Three regions are supported with separate API and identity hosts.
 
 | Region | API Host            | Identity Host            |
 | ------ | ------------------- | ------------------------ |
@@ -350,39 +412,42 @@ Filevine authorizes with a personal access token (PAT) together with your client
 | ca     | api.filevineapp.ca  | identity.filevine.ca     |
 | cjis   | api.filevinegov.com | identity.filevinegov.com |
 
-`FILEVINE_REGION` and setup accept only `us`, `ca`, or `cjis`. Values are trimmed and lowercased; unknown values fail with an error; they never select a different region.
+`FILEVINE_REGION` and setup accept only `us`, `ca`, or `cjis`. Values are trimmed and lowercased. Unknown values fail with an error.
 
-## Example usage in Claude
+### Webhook destination allowlist
 
-> "List my open projects"
->
-> "Create a task on project 456 — send retainer agreement to client"
->
-> "Get the billing vitals for project 789"
->
-> "Add a note to project 123 — client called re: mediation date"
->
-> "Search documents for 'deposition transcript'"
->
-> "List all webhook event types available"
-
-## Webhook destination allowlist
-
-Set `FILEVINE_ALLOWED_DESTINATION_HOSTS` in the server environment, for example `FILEVINE_ALLOWED_DESTINATION_HOSTS=hooks.firm.example,.integrations.firm.example`. Comma-separated exact hosts allow only that host; a leading dot allows the domain and its subdomains. Matching ignores case and trailing dots and normalizes IDNA. An empty or unset list refuses destination URLs before any request. HTTPS, no userinfo, and public literal addresses remain required. This administrator-owned list prevents model-supplied destinations from sending data to arbitrary hosts, including private-address DNS aliases and unapproved redirectors. Approve only hosts whose DNS and redirects the firm trusts; the vendor executes requests later. Tools cannot change this setting.
+Set `FILEVINE_ALLOWED_DESTINATION_HOSTS` in the server environment. One example is `FILEVINE_ALLOWED_DESTINATION_HOSTS=hooks.firm.example,.integrations.firm.example`. Comma-separated exact hosts allow only that host. A leading dot allows the domain and its subdomains. Matching ignores case and trailing dots and normalizes IDNA. An empty or unset list refuses destination URLs before any request. HTTPS, no userinfo, and public literal addresses remain required. This administrator-owned list prevents model-supplied destinations from sending data to arbitrary hosts, including private-address DNS aliases and unapproved redirectors. Approve only hosts whose DNS and redirects the firm trusts. The vendor executes requests later. Tools cannot change this setting.
 
 Webhook destinations in `fields_json` use an explicit set of destination aliases, validated by the same allowlist even inside nested objects and arrays. Unrelated fields such as `securityLevel` and `jurisdiction` pass unchanged.
 
-## Testing
+## Troubleshooting
 
-The test suite runs offline and needs no Filevine account: every Filevine API call is answered by an in-process fake session. It covers list limits and paging, path-identifier validation, destination URL and region checks, safe error messages and log privacy, credential file handling, the setup and verify commands, the stdio server, and the Streamable HTTP transport including the 2026-07-28 wire format, Host and Origin checks and stateless requests.
+| Symptom                           | Check                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Authorization fails               | Verify the region and organization ID. Refresh credentials with the setup command and run verification again.    |
+| Server missing in the client      | Check the absolute clone path, make sure the client can launch `uv` and restart the client.                      |
+| Rate limit reached                | Wait for the delay in the error and narrow the project scope before continuing.                                  |
+| Unexpected token or invalid JSON  | Keep stdout for MCP messages. Run setup and verification separately in a terminal.                               |
+| HTTP refuses to start             | Check the transport value, integer port and host allowlist. Start with loopback.                                 |
+| A document search returns nothing | Verify the project, spelling and access rights. Try another specific term before concluding the file is missing. |
+
+## Development
+
+The tests use offline Filevine responses and require no account.
 
 ```bash
 uv sync --locked
 uv run --locked pytest -q
+uv run --locked pytest -q tests/test_gold_standard_contract.py
+uv run --locked python tests/spec_check.py
+uvx ruff check .
 ```
 
-CI runs the suite on every push and pull request to `main`.
+See the [changelog](CHANGELOG.md) for client-visible changes.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
+
+Built and maintained by [Rosen Advertising](https://rosenadvertising.com/).<br>
+Ask about hosting with [DataLink](https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-footer&utm_campaign=filevine-mcp).

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rosenadvertising/filevine-mcp",
+  "title": "Filevine MCP",
+  "description": "Work with Filevine projects, contacts, tasks, documents, invoices and payments.",
+  "version": "0.4.0",
+  "repository": {
+    "url": "https://github.com/RosenAdvertising/filevine-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "filevine-mcp",
+      "version": "0.4.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FILEVINE_CLIENT_ID",
+          "description": "Client ID from the Filevine developer portal.",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "FILEVINE_CLIENT_SECRET",
+          "description": "Client secret issued for the app.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "FILEVINE_PAT",
+          "description": "Personal access token for the connected user.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "FILEVINE_ORG_ID",
+          "description": "Filevine organization ID.",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "FILEVINE_REGION",
+          "description": "Filevine region (us, ca or cjis).",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "us"
+        },
+        {
+          "name": "FILEVINE_MCP_USE_KEYRING",
+          "description": "Set to 0 to disable the operating system keyring.",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "1"
+        },
+        {
+          "name": "FILEVINE_ALLOWED_DESTINATION_HOSTS",
+          "description": "Comma-separated approved webhook destination hosts.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "FILEVINE_MCP_TRANSPORT",
+          "description": "Transport (stdio or streamable-http).",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "stdio"
+        },
+        {
+          "name": "FILEVINE_MCP_HOST",
+          "description": "HTTP bind address.",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "127.0.0.1"
+        },
+        {
+          "name": "PORT",
+          "description": "HTTP port.",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "8080"
+        },
+        {
+          "name": "FILEVINE_MCP_ALLOWED_HOSTS",
+          "description": "Accepted HTTP host headers on a non-loopback bind.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "FILEVINE_MCP_ALLOWED_ORIGINS",
+          "description": "Accepted HTTP origins on a non-loopback bind.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

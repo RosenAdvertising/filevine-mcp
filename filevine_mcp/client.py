@@ -67,26 +67,33 @@ IDENTITY_URL = _region_cfg["identity"]
 TOKEN_URL = f"{IDENTITY_URL}/connect/token"
 REQUEST_TIMEOUT = 30
 MAX_RETRY_SLEEP = 60
+MAX_RATE_RETRIES = 3
 
 
 def _path_id(value, parameter: str) -> str:
     """Validate a plain identifier before URL quoting or any HTTP request."""
-    expected = (
-        "a non-empty plain identifier (ASCII letters, digits, -, _, ., ~); not . or .."
-    )
+    expected = "a plain identifier using ASCII letters, digits, hyphens, underscores, dots or tildes"
     if (
         isinstance(value, bool)
         or not isinstance(value, (str, int))
         or str(value) in {".", ".."}
         or re.fullmatch(r"[A-Za-z0-9._~-]+", str(value)) is None
     ):
-        message = f"Invalid argument '{parameter}': use {expected}."
-        raise FilevineClientError(message)
+        message = f"Invalid argument '{parameter}'. Supply {expected}."
+        raise FilevineClientError(message, code="VALIDATION_ERROR")
     return quote(str(value), safe="")
 
 
 class FilevineClientError(ToolError, RuntimeError):
     """A safe, actionable failure suitable for returning to an MCP client."""
+
+    def __init__(self, message, *, code="UPSTREAM_ERROR"):
+        super().__init__(message)
+        self.code = code
+
+    @property
+    def public_message(self):
+        return f"{self.code}: {self}"
 
 
 def _retry_after_seconds(resp, default=10):
@@ -108,7 +115,9 @@ def _json_response(resp):
     try:
         return resp.json()
     except ValueError:
-        raise FilevineClientError("Filevine returned an unreadable response.") from None
+        raise FilevineClientError(
+            "Filevine returned an unreadable response. Verify the outcome before retrying."
+        ) from None
 
 
 def _token_response(resp):
@@ -120,7 +129,8 @@ def _token_response(resp):
         or not payload.get("access_token")
     ):
         raise FilevineClientError(
-            "Filevine returned an invalid authorization response. Re-run filevine-mcp-setup."
+            "Filevine returned an invalid authorization response. Re-run filevine-mcp-setup.",
+            code="AUTH_FAILED",
         )
     expires_in = payload.get("expires_in", 3600)
     if (
@@ -131,31 +141,97 @@ def _token_response(resp):
         or expires_in > 315_360_000
     ):
         raise FilevineClientError(
-            "Filevine returned an invalid authorization response. Re-run filevine-mcp-setup."
+            "Filevine returned an invalid authorization response. Re-run filevine-mcp-setup.",
+            code="AUTH_FAILED",
         )
     return payload
 
 
+_COLLECTION_KEYS = (
+    "Items",
+    "items",
+    "ShareLinks",
+    "shareLinks",
+    "data",
+    "Data",
+    "Invoices",
+    "invoices",
+    "Teams",
+    "teams",
+    "Events",
+    "events",
+    "Subscriptions",
+    "subscriptions",
+    "Classifications",
+    "classifications",
+    "Results",
+    "results",
+)
+
+
+def _collection(payload):
+    """Locate the row array in a Filevine envelope, preserving nested metadata."""
+    if isinstance(payload, list):
+        return (), payload
+    if isinstance(payload, dict):
+        for key in _COLLECTION_KEYS:
+            if key in payload:
+                path, rows = _collection(payload[key])
+                if rows is not None:
+                    return (key, *path), rows
+    return (), None
+
+
 def _cap_collection(payload, limit):
     """Cap known Filevine list envelopes without mutating the caller's object."""
-    if isinstance(payload, list):
-        return payload[:limit]
-    if not isinstance(payload, dict):
+    path, rows = _collection(payload)
+    if rows is None:
         return payload
+    if not path:
+        return rows[:limit]
+    capped = target = dict(payload)
+    for key in path[:-1]:
+        target[key] = dict(target[key])
+        target = target[key]
+    target[path[-1]] = rows[:limit]
+    return capped
 
-    for key in ("Items", "items", "ShareLinks", "shareLinks", "data", "Data"):
-        value = payload.get(key)
-        if isinstance(value, list):
-            capped = dict(payload)
-            capped[key] = value[:limit]
-            return capped
-        if isinstance(value, dict):
-            nested = _cap_collection(value, limit)
-            if nested is not value:
-                capped = dict(payload)
-                capped[key] = nested
-                return capped
-    return payload
+
+def _page(payload, limit=None, params=None):
+    """Describe this page without guessing a total or inventing a cursor."""
+    _, rows = _collection(payload)
+    if rows is None:
+        # Preserve unfamiliar vendor envelopes. Missing rows do not mean zero.
+        return payload
+    capped = _cap_collection(payload, limit)
+    result = {"Items": capped} if isinstance(capped, list) else capped
+    returned = len(rows) if limit is None else min(len(rows), limit)
+    params = params or {}
+    total = result.get("totalCount", result.get("TotalCount"))
+    more = True if returned < len(rows) else None
+    if limit is not None and not returned:
+        more = False
+    meta = {"returned": returned, "requested_limit": limit, "has_more": more}
+    if returned and "offset" in params:
+        next_offset = params["offset"] + returned
+        if type(total) is int and total >= next_offset and more is None:
+            meta["has_more"] = total > next_offset
+        if meta["has_more"] is not False:
+            meta["next_offset"] = next_offset
+    elif returned and "lastId" in params:
+        last = rows[returned - 1]
+        if isinstance(last, dict):
+            cursor = last.get("Id", last.get("id"))
+            if isinstance(cursor, int) and not isinstance(cursor, bool):
+                meta["next_last_id"] = cursor
+    elif returned and returned == len(rows) and "limit" in params:
+        cursor = result.get("LastKey") or result.get("lastKey")
+        if isinstance(cursor, str) and cursor:
+            meta["next_last_key"] = cursor
+    previous = result.get("meta")
+    if isinstance(previous, dict):
+        meta = {**previous, **meta}
+    return {**result, "meta": meta}
 
 
 class TokenManager:
@@ -173,7 +249,8 @@ class TokenManager:
                 return tokens
             except (OSError, ValueError):
                 raise FilevineClientError(
-                    "Filevine stored tokens could not be read. Re-run filevine-mcp-setup."
+                    "Filevine stored tokens could not be read. Re-run filevine-mcp-setup.",
+                    code="AUTH_FAILED",
                 ) from None
         return {}
 
@@ -210,7 +287,8 @@ class TokenManager:
                 },
             )
             raise FilevineClientError(
-                "FILEVINE_CLIENT_ID and FILEVINE_CLIENT_SECRET are required. Run: filevine-mcp-setup"
+                "FILEVINE_CLIENT_ID and FILEVINE_CLIENT_SECRET are required. Run filevine-mcp-setup.",
+                code="AUTH_FAILED",
             )
         if not FILEVINE_PAT:
             logger.warning(
@@ -218,7 +296,8 @@ class TokenManager:
                 extra={"event": "request_rejected", "reason": "missing_pat"},
             )
             raise FilevineClientError(
-                "FILEVINE_PAT is required. Run: filevine-mcp-setup"
+                "FILEVINE_PAT is required. Run filevine-mcp-setup.",
+                code="AUTH_FAILED",
             )
         try:
             resp = requests.post(
@@ -237,7 +316,8 @@ class TokenManager:
             )
         except requests.RequestException:
             raise FilevineClientError(
-                "Filevine authorization request lost its connection; the outcome is unknown. Check whether authorization completed before retrying setup."
+                "The Filevine authorization outcome is unknown. Check whether authorization completed before retrying setup.",
+                code="TIMEOUT",
             ) from None
         if resp.status_code == 200:
             tokens = _token_response(resp)
@@ -248,14 +328,17 @@ class TokenManager:
             return tokens
         if resp.status_code == 401:
             raise FilevineClientError(
-                "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize."
+                "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize.",
+                code="AUTH_FAILED",
             )
         if resp.status_code == 403:
             raise FilevineClientError(
-                "Filevine access denied: the connected account lacks permission for this action (or the authorization expired; re-run filevine-mcp-setup if so)."
+                "Filevine access denied. Check the connected account permissions or re-run filevine-mcp-setup.",
+                code="PERMISSION_DENIED",
             )
         raise FilevineClientError(
-            f"Filevine token request failed (HTTP {resp.status_code}). Check credentials and region."
+            f"Filevine token request failed (HTTP {resp.status_code}). Check credentials and region.",
+            code="AUTH_FAILED",
         )
 
     def get_valid_token(self):
@@ -307,10 +390,12 @@ class FileVineClient:
         except (requests.Timeout, requests.ConnectionError):
             if method.upper() in {"GET", "HEAD", "OPTIONS"}:
                 raise FilevineClientError(
-                    "Filevine request timed out or lost its connection. Check connectivity and retry."
+                    "Filevine request timed out or lost its connection. Check connectivity and retry.",
+                    code="TIMEOUT",
                 ) from None
             raise FilevineClientError(
-                "Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying."
+                "Filevine lost the connection or timed out and the outcome is unknown. Check whether it completed before retrying.",
+                code="TIMEOUT",
             ) from None
 
         if resp.status_code == 401:
@@ -323,18 +408,21 @@ class FileVineClient:
             except (requests.Timeout, requests.ConnectionError):
                 if method.upper() in {"GET", "HEAD", "OPTIONS"}:
                     raise FilevineClientError(
-                        "Filevine request timed out or lost its connection. Check connectivity and retry."
+                        "Filevine request timed out or lost its connection. Check connectivity and retry.",
+                        code="TIMEOUT",
                     ) from None
                 raise FilevineClientError(
-                    "Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying."
+                    "Filevine lost the connection or timed out and the outcome is unknown. Check whether it completed before retrying.",
+                    code="TIMEOUT",
                 ) from None
 
-        if resp.status_code == 429 and _rate_retries < 3:
+        if resp.status_code == 429 and _rate_retries < MAX_RATE_RETRIES:
             retry_after = max(0, _retry_after_seconds(resp))
             remaining = MAX_RETRY_SLEEP - _retry_sleep
             if retry_after > remaining:
                 raise FilevineClientError(
-                    f"Filevine rate limit reached. Retry after {retry_after} seconds."
+                    f"Filevine rate limit reached after {_rate_retries} automatic retries. Retry after {retry_after} seconds.",
+                    code="RATE_LIMITED",
                 )
             print(f"Rate limited. Waiting {retry_after}s...", file=sys.stderr)
             time.sleep(retry_after)
@@ -350,28 +438,48 @@ class FileVineClient:
 
         if resp.status_code == 401:
             raise FilevineClientError(
-                "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize."
+                "Filevine authorization failed (401). Re-run filevine-mcp-setup to reauthorize.",
+                code="AUTH_FAILED",
             )
         if resp.status_code == 403:
             raise FilevineClientError(
-                "Filevine access denied: the connected account lacks permission for this action (or the authorization expired; re-run filevine-mcp-setup if so)."
+                "Filevine access denied. Check the connected account permissions or re-run filevine-mcp-setup.",
+                code="PERMISSION_DENIED",
+            )
+        if resp.status_code == 404:
+            raise FilevineClientError(
+                "Filevine record not found. Recheck the ID in its source list or project.",
+                code="NOT_FOUND",
+            )
+        if resp.status_code in (400, 422):
+            raise FilevineClientError(
+                "Filevine rejected the request. Check argument names, identifiers and values.",
+                code="VALIDATION_ERROR",
+            )
+        if resp.status_code in (405, 501):
+            raise FilevineClientError(
+                "Filevine does not support this operation. Check available actions in Filevine.",
+                code="UNSUPPORTED",
             )
         if not 200 <= resp.status_code < 300:
             if resp.status_code == 429:
                 retry_hint = _retry_after_seconds(resp)
                 raise FilevineClientError(
-                    f"Filevine rate limit reached. Retry after {max(0, retry_hint)} seconds."
+                    f"Filevine rate limit reached after {_rate_retries} automatic retries. Retry after {max(0, retry_hint)} seconds.",
+                    code="RATE_LIMITED",
                 )
             raise FilevineClientError(
                 f"Filevine request failed with HTTP {resp.status_code}. Check account permissions and request details."
             )
 
         if resp.status_code == 204 or not resp.content:
+            if result_limit is not None:
+                return _page([], result_limit, params)
             return {"success": True}
 
         payload = _json_response(resp)
         return (
-            _cap_collection(payload, result_limit)
+            _page(payload, result_limit, params)
             if result_limit is not None
             else payload
         )
@@ -1047,10 +1155,10 @@ class FileVineClient:
     # ── Webhooks ──────────────────────────────────────────────────────────────
 
     def list_webhook_events(self):
-        return self.get("webhooks/Events")
+        return _page(self.get("webhooks/Events"))
 
     def list_webhook_subscriptions(self):
-        return self.get("webhooks/subscriptions")
+        return _page(self.get("webhooks/subscriptions"))
 
     def get_webhook_subscription(self, subscription_id):
         return self.get(
@@ -1141,7 +1249,7 @@ class FileVineClient:
     # ── Teams ─────────────────────────────────────────────────────────────────
 
     def list_teams(self):
-        return self.get("teams")
+        return _page(self.get("teams"))
 
     def get_team(self, team_id):
         return self.get(f"teams/{_path_id(team_id, 'team_id')}")
@@ -1153,7 +1261,7 @@ class FileVineClient:
         return self.delete(f"teams/{_path_id(team_id, 'team_id')}")
 
     def list_project_teams(self, project_id):
-        return self.get(f"projects/{_path_id(project_id, 'project_id')}/teams")
+        return _page(self.get(f"projects/{_path_id(project_id, 'project_id')}/teams"))
 
     # ── Recently Opened Documents ─────────────────────────────────────────────
 
@@ -1167,7 +1275,7 @@ class FileVineClient:
     # ── Classifications ───────────────────────────────────────────────────────
 
     def list_classifications(self):
-        return self.get("classifications")
+        return _page(self.get("classifications"))
 
     # ── Hashtags ──────────────────────────────────────────────────────────────
 

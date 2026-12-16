@@ -262,3 +262,51 @@ def test_ordering_defaults_avoid_oldest_first() -> None:
     assert call is not None
     assert call[1] is not None
     assert call[1]["ascendingOrder"] is False
+
+
+def test_page_metadata_preserves_envelopes_and_continuations():
+    from filevine_mcp.client import _page
+
+    payload = {
+        "data": {"items": [1, 2, 3]},
+        "TotalCount": 5,
+        "meta": {"source": "test"},
+    }
+    page = _page(payload, 2, {"offset": 0})
+    assert payload["data"]["items"] == [1, 2, 3]
+    assert page == {
+        "data": {"items": [1, 2]},
+        "TotalCount": 5,
+        "meta": {
+            "source": "test",
+            "returned": 2,
+            "requested_limit": 2,
+            "has_more": True,
+            "next_offset": 2,
+        },
+    }
+    end = _page({"items": [1], "totalCount": 5}, 2, {"offset": 4})
+    assert end["meta"]["has_more"] is False
+    assert "next_offset" not in end["meta"]
+    assert _page([{"Id": 7}], 1, {"lastId": 4})["meta"]["next_last_id"] == 7
+    links = {"ShareLinks": [1], "LastKey": "next"}
+    assert _page(links, 1, {"limit": 1})["meta"]["next_last_key"] == "next"
+    assert _page(["team"])["meta"] == {
+        "returned": 1,
+        "requested_limit": None,
+        "has_more": None,
+    }
+
+
+def test_capabilities_cover_each_collection_with_real_page_controls():
+    import json
+
+    tools = json.loads(asyncio.run(server.capabilities_resource()))["tools"]
+    for name in FINITE_LIST_TOOLS:
+        assert tools[name]["pagination"] == {"class": "PG-D", "parameters": {}}
+    for name in PAGINATED_LIST_TOOLS | SEMANTIC_COLLECTION_TOOLS | {"search_documents"}:
+        paging = tools[name]["pagination"]
+        assert paging["class"] == ("PG-A" if name == "search_documents" else "PG-B")
+        assert paging["parameters"]["limit"] == {"default": 50, "maximum": 200}
+        cursor = {"list_share_links": "last_key", "list_document_series": "last_id"}
+        assert cursor.get(name, "offset") in paging["parameters"]

@@ -15,6 +15,7 @@ venv/
 .env
 *.json
 !pyproject.toml
+!server.json
 
 # IDE
 .DS_Store

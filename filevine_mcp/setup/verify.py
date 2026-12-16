@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Filevine MCP credentials by calling the /Users/Me endpoint."""
+"""Verify Filevine MCP credentials by reading the currently authenticated user."""
 
 import sys
 
