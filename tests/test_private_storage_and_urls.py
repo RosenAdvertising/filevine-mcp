@@ -1,4 +1,4 @@
-"""Daybreak review probes at the registered MCP or real setup/storage boundary."""
+"""Private storage and URL validation through tool and setup entry points."""
 
 import asyncio
 import json

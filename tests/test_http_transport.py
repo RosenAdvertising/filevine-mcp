@@ -9,13 +9,12 @@ import textwrap
 import threading
 import time
 from contextlib import asynccontextmanager
-from importlib.metadata import version
 
 import httpx
 import pytest
 
-from filevine_mcp import client, server
-from test_final_gate_fixes import Response, Session, make_client
+from filevine_mcp import __version__, client, server
+from fakes import Response, Session, make_client
 from test_spec_2026_07_28 import SERVER_INFO_META_KEY, _modern_request
 
 
@@ -102,7 +101,7 @@ def test_http_read_tool_returns_normal_result_with_existing_vendor_mocks(monkeyp
         assert len(session.calls) == 1
         method, url, kwargs = session.calls[0]
         assert method == "GET"
-        assert url.endswith("/fv-app/v2/Users/Me")
+        assert url.split("/")[-4:] == ["fv-app", "v2", "Users", "Me"]
         assert "ignored-test-value" not in str(kwargs)
 
     asyncio.run(check())
@@ -312,7 +311,7 @@ def test_modern_methods_and_discovery():
         info = result["_meta"][SERVER_INFO_META_KEY]
         assert info["name"] == "filevine"
         assert info["title"]
-        assert info["version"] == version("filevine-mcp")
+        assert info["version"] == __version__ == "0.4.0"
         assert "mcp-session-id" not in response.headers
 
     asyncio.run(check())
@@ -335,7 +334,7 @@ def test_import_survives_uninstalled_distribution():
         import filevine_mcp.server as server
 
         assert callable(server.main)
-        assert server.mcp.version == "0.0.0+local", server.mcp.version
+        assert server.mcp.version == "0.4.0", server.mcp.version
         """
     )
     env = dict(os.environ)

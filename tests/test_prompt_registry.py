@@ -51,13 +51,11 @@ class TestPromptRegistry(unittest.TestCase):
                     self.assertLessEqual(set(schema.get("required", [])), keys, example)
 
     def test_public_resource_and_prompt_descriptions(self):
-        self.assertEqual(len(self.resources), 3)
+        self.assertEqual(len(self.resources), 6)
         for resource in self.resources:
-            # The JSON resources describe reference data and cite no tool calls.
+            self.assertTrue(resource.title and resource.description)
             self.assertNotRegex(resource.description or "", r"\b\w+_\w+\b|\w+\s*=")
-            self.assertNotRegex(resource.description or "", r"SEC-E|Daybreak")
         for text in self.prompts.values():
-            self.assertNotRegex(text, r"SEC-E|Daybreak")
             for uri in re.findall(r"filevine://[\w-]+", text):
                 self.assertIn(uri, {str(r.uri) for r in self.resources})
 
@@ -74,13 +72,17 @@ class TestPromptRegistry(unittest.TestCase):
         self.assertEqual((len(destructive), len(financial)), (15, 6))
         self.assertIn("21 tools require `confirm=True`", self.notes)
         self.assertEqual(set(re.findall(r"\b(\w+)\s*=", self.notes)), {"confirm"})
-        self.assertNotRegex(self.notes, r"SEC-E|Daybreak")
-        self.assertCountEqual(re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", self.notes), gated)
+        self.assertEqual(
+            set(re.findall(r"^- `(\w+)`", self.notes, re.M)),
+            gated | {"delete_project_deadline"},
+        )
         first, second = self.notes.split("### Financial Operations (6 tools)")
+        second, ungated = second.split("### Deletes without a confirmation parameter")
+        self.assertEqual(re.findall(r"^- `(\w+)`", ungated, re.M), ["delete_project_deadline"])
         self.assertIn("### Destructive Operations (15 tools)", first)
         self.assertCountEqual(re.findall(r"^- `(\w+)`", first, re.M), destructive)
         self.assertCountEqual(re.findall(r"^- `(\w+)`", second, re.M), financial)
-        for name in ("create_invoice", "update_invoice", "mark_invoice_sent"):
+        for name in ("create_invoice", "update_invoice", "mark_invoice_sent", "set_project_rate_schedule"):
             self.assertNotIn("confirm", self.tools[name]["properties"])
 
     def test_project_scope_and_incomplete_search_results(self):

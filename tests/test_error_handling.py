@@ -2,55 +2,14 @@
 
 import asyncio
 from pathlib import Path
-from typing import Any, cast
 
 import pytest
 import requests
 from mcp_types import CallToolRequestParams, ReadResourceRequestParams
 
+from fakes import Response, Session, make_client
 from filevine_mcp import client, server
 from filevine_mcp.setup import oauth_flow, verify
-
-
-class Response:
-    def __init__(self, status=200, body=None, headers=None):
-        self.status_code = status
-        self.ok = 200 <= status < 400
-        self._body = body
-        self.headers = headers or {}
-        self.content = b"" if body is None else b"present"
-
-    def json(self):
-        return self._body
-
-
-class Session:
-    def __init__(self, results):
-        self.results = iter(results)
-        self.calls = []
-        self.headers = {}
-
-    def request(self, method, url, **kwargs):
-        self.calls.append((method, url, kwargs))
-        result = next(self.results)
-        if isinstance(result, Exception):
-            raise result
-        return result
-
-
-def make_client(session) -> Any:
-    instance = cast(Any, client.FileVineClient.__new__(client.FileVineClient))
-    instance.tm = type(
-        "Tokens",
-        (),
-        {
-            "is_expired": lambda self: False,
-            "fetch": lambda self: None,
-            "get_valid_token": lambda self: "fake-token",
-        },
-    )()
-    instance.session = session
-    return instance
 
 
 @pytest.mark.parametrize("status", [301, 302, 307, 400, 401, 403, 404, 429, 500, 503])
@@ -71,8 +30,7 @@ def test_403_has_exact_access_guidance():
     with pytest.raises(client.FilevineClientError) as err:
         api.get("Users/Me")
     assert str(err.value) == (
-        "Filevine access denied: the connected account lacks permission for this action "
-        "(or the authorization expired; re-run filevine-mcp-setup if so)."
+        "Filevine access denied. Check the connected account permissions or re-run filevine-mcp-setup."
     )
 
 
@@ -208,23 +166,22 @@ def test_tool_errors_return_is_error_without_vendor_text(monkeypatch, status):
     rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
     if status == 400:
         expected = (
-            "Error executing tool get_current_user: Filevine request failed with HTTP 400. "
-            "Check account permissions and request details."
+            "VALIDATION_ERROR: Filevine rejected the request. "
+            "Check argument names, identifiers and values."
         )
     elif status == 401:
         expected = (
-            "Error executing tool get_current_user: Filevine authorization failed (401). "
+            "AUTH_FAILED: Filevine authorization failed (401). "
             "Re-run filevine-mcp-setup to reauthorize."
         )
     elif status == 403:
         expected = (
-            "Error executing tool get_current_user: Filevine access denied: the connected account "
-            "lacks permission for this action (or the authorization expired; re-run "
-            "filevine-mcp-setup if so)."
+            "PERMISSION_DENIED: Filevine access denied. "
+            "Check the connected account permissions or re-run filevine-mcp-setup."
         )
     else:
         expected = (
-            "Error executing tool get_current_user: Filevine request failed with HTTP 500. "
+            "UPSTREAM_ERROR: Filevine request failed with HTTP 500. "
             "Check account permissions and request details."
         )
     assert rendered == expected
@@ -237,12 +194,12 @@ def test_tool_errors_return_is_error_without_vendor_text(monkeypatch, status):
         (
             "get_current_user",
             requests.Timeout(),
-            "Error executing tool get_current_user: Filevine request timed out or lost its connection. Check connectivity and retry.",
+            "TIMEOUT: Filevine request timed out or lost its connection. Check connectivity and retry.",
         ),
         (
             "create_project",
             requests.ConnectionError("connection-sentinel"),
-            "Error executing tool create_project: Filevine request timed out or lost its connection; the outcome is unknown. Check whether it completed before retrying.",
+            "TIMEOUT: Filevine lost the connection or timed out and the outcome is unknown. Check whether it completed before retrying.",
         ),
     ],
 )
@@ -292,7 +249,7 @@ def test_missing_configuration_returns_exact_tool_error(monkeypatch):
     assert result.is_error is True
     rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
     assert rendered == (
-        "Error executing tool get_current_user: FILEVINE_ORG_ID is required. "
+        "AUTH_FAILED: FILEVINE_ORG_ID is required. "
         "Run filevine-mcp-setup."
     )
 
@@ -324,7 +281,7 @@ def test_resource_failure_is_safe_resource_error(monkeypatch):
         )
     assert "resource-sentinel" not in str(err.value)
     assert str(err.value) == (
-        "Filevine resource could not be read. Check configuration and try again."
+        "UPSTREAM_ERROR: Filevine resource could not be read. Check configuration and try again."
     )
 
 
@@ -418,7 +375,7 @@ def test_validation_hides_rejected_values():
     assert result.is_error is True
     assert (
         result.content[0].text
-        == "Invalid argument 'limit'; expected integer greater than or equal to 1 and less than or equal to 200."
+        == "VALIDATION_ERROR: Invalid argument 'limit'. Supply integer greater than or equal to 1 and less than or equal to 200."
     )
 
 
@@ -437,12 +394,12 @@ def test_arbitrary_exception_types_cannot_expose_private_text(monkeypatch, error
     )
     assert result.is_error is True
     expected = (
-        "Invalid tool arguments. Check the supplied values."
+        "VALIDATION_ERROR: Invalid tool arguments. Check the supplied values."
         if error_type is ValueError
-        else "Filevine request failed unexpectedly. Check configuration and try again."
+        else "UPSTREAM_ERROR: Filevine request failed unexpectedly. Check configuration and try again."
     )
     assert (
-        result.content[0].text == "Error executing tool get_current_user: " + expected
+        result.content[0].text == expected
     )
 
 
@@ -476,7 +433,7 @@ def test_unreadable_success_response_is_a_tool_error(monkeypatch):
     assert result.is_error is True
     assert (
         result.content[0].text
-        == "Error executing tool get_current_user: Filevine returned an unreadable response."
+        == "UPSTREAM_ERROR: Filevine returned an unreadable response. Verify the outcome before retrying."
     )
 
 
@@ -493,7 +450,7 @@ def test_long_retry_after_returns_hint_without_sleep(monkeypatch):
     assert result.is_error is True
     assert (
         result.content[0].text
-        == "Error executing tool get_current_user: Filevine rate limit reached. Retry after 61 seconds."
+        == "RATE_LIMITED: Filevine rate limit reached after 0 automatic retries. Retry after 61 seconds."
     )
     assert sleeps == []
 

@@ -165,9 +165,14 @@ def test_cacheable_results_are_complete_private_and_deterministic() -> None:
     assert [item["uri"] for item in resources["resources"]] == [
         "filevine://project_types",
         "filevine://classifications",
+        "filevine://capabilities",
+        "filevine://guide/workflows",
+        "filevine://reference/safety",
         "filevine://security-notes",
     ]
-    assert templates["resourceTemplates"] == []
+    assert [row["uriTemplate"] for row in templates["resourceTemplates"]] == [
+        "filevine://schema/{entity}"
+    ]
 
 
 def test_resource_read_cache_hints_and_not_found_error() -> None:
