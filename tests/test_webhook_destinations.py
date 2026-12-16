@@ -1,8 +1,8 @@
 """Webhook destination policy regressions through registered MCP calls, with mocked transport."""
 
 import pytest
-from test_private_storage_and_urls import api as api
-from test_private_storage_and_urls import invoke, text, BAD_URLS
+from mcp_test_helpers import invoke, text
+from test_private_storage_and_urls import BAD_URLS
 
 SETTING = "FILEVINE_ALLOWED_DESTINATION_HOSTS"
 

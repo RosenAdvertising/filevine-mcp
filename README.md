@@ -74,7 +74,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "filevine": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/filevine-mcp", "filevine-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/filevine-mcp",
+        "filevine-mcp"
+      ]
     }
   }
 }

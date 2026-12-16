@@ -3,6 +3,7 @@
 import os
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 import requests
@@ -19,7 +20,7 @@ os.environ.update(
 )
 
 from fakes import Response, make_client
-from filevine_mcp import catalog, server
+from filevine_mcp import catalog, client, server
 
 
 class OfflineSession:
@@ -103,3 +104,16 @@ def gold_adapter(monkeypatch, tmp_path):
             assert len(samples) == 71
 
     return factory
+
+
+@pytest.fixture
+def api(monkeypatch):
+    monkeypatch.setenv(
+        "FILEVINE_ALLOWED_DESTINATION_HOSTS",
+        ".example.com,8.8.8.8,2606:4700:4700::1111",
+    )
+    instance = object.__new__(client.FileVineClient)
+    instance.post = Mock(return_value={"ok": True})
+    instance.put = Mock(return_value={"ok": True})
+    monkeypatch.setattr(server, "FileVineClient", lambda: instance)
+    return instance

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -37,10 +38,17 @@ def test_setup_prints_the_readme_claude_desktop_config(
 ) -> None:
     output = _run_setup(monkeypatch, tmp_path, capsys)
 
-    assert _readme_claude_desktop_json() in output
-    assert oauth_flow.CLAUDE_DESKTOP_CONFIG == _readme_claude_desktop_json()
+    example = _readme_claude_desktop_json()
+    assert example in output
+    assert oauth_flow.CLAUDE_DESKTOP_CONFIG == example
     assert '"command": "uv"' in output
-    assert '"--directory", "/absolute/path/to/filevine-mcp", "filevine-mcp"' in output
+    assert json.loads(example)["mcpServers"]["filevine"]["args"] == [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/filevine-mcp",
+        "filevine-mcp",
+    ]
     assert (
         "Replace /absolute/path/to/filevine-mcp with the path of your clone" in output
     )
