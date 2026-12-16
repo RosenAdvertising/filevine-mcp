@@ -72,9 +72,7 @@ MAX_RATE_RETRIES = 3
 
 def _path_id(value, parameter: str) -> str:
     """Validate a plain identifier before URL quoting or any HTTP request."""
-    expected = (
-        "a plain identifier using ASCII letters, digits, hyphens, underscores, dots or tildes"
-    )
+    expected = "a plain identifier using ASCII letters, digits, hyphens, underscores, dots or tildes"
     if (
         isinstance(value, bool)
         or not isinstance(value, (str, int))
@@ -150,9 +148,24 @@ def _token_response(resp):
 
 
 _COLLECTION_KEYS = (
-    "Items", "items", "ShareLinks", "shareLinks", "data", "Data", "Invoices",
-    "invoices", "Teams", "teams", "Events", "events", "Subscriptions",
-    "subscriptions", "Classifications", "classifications", "Results", "results",
+    "Items",
+    "items",
+    "ShareLinks",
+    "shareLinks",
+    "data",
+    "Data",
+    "Invoices",
+    "invoices",
+    "Teams",
+    "teams",
+    "Events",
+    "events",
+    "Subscriptions",
+    "subscriptions",
+    "Classifications",
+    "classifications",
+    "Results",
+    "results",
 )
 
 

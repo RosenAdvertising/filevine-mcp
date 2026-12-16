@@ -79,7 +79,14 @@ def describe_parameters(properties):
 
 # Match the more specific subject before a project or user that scopes it.
 _GROUPS = {
-    "billing": ("billing", "invoice", "payment", "rate_schedule", "fund", "transaction"),
+    "billing": (
+        "billing",
+        "invoice",
+        "payment",
+        "rate_schedule",
+        "fund",
+        "transaction",
+    ),
     "documents": ("document", "folder", "share_link", "batch_upload", "classification"),
     "tasks": ("task",),
     "contacts": ("contact", "countries"),
@@ -93,17 +100,26 @@ _GROUPS = {
     "projects": ("project", "collection"),
 }
 UNPAGED = {
-    "list_classifications", "list_project_teams", "list_teams",
-    "list_webhook_events", "list_webhook_subscriptions",
-    "get_user_recent_projects", "get_countries", "get_org_billing_codes",
-    "get_org_rate_schedules", "get_project_billing_codes", "get_project_funds",
+    "list_classifications",
+    "list_project_teams",
+    "list_teams",
+    "list_webhook_events",
+    "list_webhook_subscriptions",
+    "get_user_recent_projects",
+    "get_countries",
+    "get_org_billing_codes",
+    "get_org_rate_schedules",
+    "get_project_billing_codes",
+    "get_project_funds",
 }
 PAGING_KEYS = {"limit", "offset", "page", "page_size", "last_id", "last_key"}
 
 
 def tool_metadata(tool):
     """Expose effective paging bounds, including optional legacy overrides."""
-    group = next(group for group, terms in _GROUPS.items() if any(t in tool.name for t in terms))
+    group = next(
+        group for group, terms in _GROUPS.items() if any(t in tool.name for t in terms)
+    )
     props = tool.input_schema["properties"]
     paging = None
     if "limit" in props:

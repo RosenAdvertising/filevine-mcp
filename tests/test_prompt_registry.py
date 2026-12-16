@@ -47,7 +47,9 @@ class TestPromptRegistry(unittest.TestCase):
                     schema = self.tools[call.func.id]
                     keys = {kw.arg for kw in call.keywords}
                     self.assertEqual(len(keys), len(call.keywords), example)
-                    self.assertLessEqual(keys, set(schema.get("properties", {})), example)
+                    self.assertLessEqual(
+                        keys, set(schema.get("properties", {})), example
+                    )
                     self.assertLessEqual(set(schema.get("required", [])), keys, example)
 
     def test_public_resource_and_prompt_descriptions(self):
@@ -78,11 +80,18 @@ class TestPromptRegistry(unittest.TestCase):
         )
         first, second = self.notes.split("### Financial Operations (6 tools)")
         second, ungated = second.split("### Deletes without a confirmation parameter")
-        self.assertEqual(re.findall(r"^- `(\w+)`", ungated, re.M), ["delete_project_deadline"])
+        self.assertEqual(
+            re.findall(r"^- `(\w+)`", ungated, re.M), ["delete_project_deadline"]
+        )
         self.assertIn("### Destructive Operations (15 tools)", first)
         self.assertCountEqual(re.findall(r"^- `(\w+)`", first, re.M), destructive)
         self.assertCountEqual(re.findall(r"^- `(\w+)`", second, re.M), financial)
-        for name in ("create_invoice", "update_invoice", "mark_invoice_sent", "set_project_rate_schedule"):
+        for name in (
+            "create_invoice",
+            "update_invoice",
+            "mark_invoice_sent",
+            "set_project_rate_schedule",
+        ):
             self.assertNotIn("confirm", self.tools[name]["properties"])
 
     def test_project_scope_and_incomplete_search_results(self):
@@ -100,7 +109,9 @@ class TestPromptRegistry(unittest.TestCase):
             self.assertIn("cannot enumerate", text)
         self.assertIn("missing amounts as unknown", self.prompts["daily_briefing"])
         billing = self.prompts["billing_workflow"]
-        self.assertIn("get_billing_item(project_id='42', billing_item_id=item)", billing)
+        self.assertIn(
+            "get_billing_item(project_id='42', billing_item_id=item)", billing
+        )
         self.assertIn("If IDs or totals are missing", billing)
         self.assertIn("Never infer zero", billing)
         self.assertIn("wait for explicit approval before each action", billing)

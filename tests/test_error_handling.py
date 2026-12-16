@@ -249,8 +249,7 @@ def test_missing_configuration_returns_exact_tool_error(monkeypatch):
     assert result.is_error is True
     rendered = " ".join(part.text for part in result.content if hasattr(part, "text"))
     assert rendered == (
-        "AUTH_FAILED: FILEVINE_ORG_ID is required. "
-        "Run filevine-mcp-setup."
+        "AUTH_FAILED: FILEVINE_ORG_ID is required. Run filevine-mcp-setup."
     )
 
 
@@ -398,9 +397,7 @@ def test_arbitrary_exception_types_cannot_expose_private_text(monkeypatch, error
         if error_type is ValueError
         else "UPSTREAM_ERROR: Filevine request failed unexpectedly. Check configuration and try again."
     )
-    assert (
-        result.content[0].text == expected
-    )
+    assert result.content[0].text == expected
 
 
 def test_verify_masks_arbitrary_value_error(monkeypatch, capsys):

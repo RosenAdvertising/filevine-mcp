@@ -49,19 +49,28 @@ def gold_adapter(monkeypatch, tmp_path):
         tools = await server.mcp.list_tools()
         samples = {
             tool.name: {key: "42" for key in tool.input_schema.get("required", [])}
-            for tool in tools if tool.name.startswith(("get_", "list_", "search_"))
+            for tool in tools
+            if tool.name.startswith(("get_", "list_", "search_"))
         }
         samples["search_documents"]["query"] = "intake"
         async with Client(server.mcp, cache=None) as client:
+
             async def error_probe(code, marker):
                 statuses = {
-                    "AUTH_FAILED": 401, "PERMISSION_DENIED": 403, "NOT_FOUND": 404,
-                    "VALIDATION_ERROR": 422, "RATE_LIMITED": 429,
-                    "UPSTREAM_ERROR": 500, "UNSUPPORTED": 405,
+                    "AUTH_FAILED": 401,
+                    "PERMISSION_DENIED": 403,
+                    "NOT_FOUND": 404,
+                    "VALIDATION_ERROR": 422,
+                    "RATE_LIMITED": 429,
+                    "UPSTREAM_ERROR": 500,
+                    "UNSUPPORTED": 405,
                 }
                 session.failure = (
-                    requests.Timeout(marker) if code == "TIMEOUT" else
-                    Response(statuses[code], {"detail": marker}, {"Retry-After": "61"})
+                    requests.Timeout(marker)
+                    if code == "TIMEOUT"
+                    else Response(
+                        statuses[code], {"detail": marker}, {"Retry-After": "61"}
+                    )
                 )
                 try:
                     result = await client.call_tool("get_current_user", {})

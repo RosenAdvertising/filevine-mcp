@@ -1762,7 +1762,9 @@ def delete_webhook_subscription(subscription_id: str, confirm: bool = False) -> 
 
 
 @mcp.tool(annotations=READ)
-def list_project_types(limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0) -> str:
+def list_project_types(
+    limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0
+) -> str:
     """List one page of project (matter) types configured in the organisation."""
     return json.dumps(_c().list_project_types(limit=limit, offset=offset), indent=2)
 
@@ -1795,7 +1797,9 @@ def get_document_series(series_id: str) -> str:
 
 
 @mcp.tool(annotations=READ)
-def list_reports(limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0) -> str:
+def list_reports(
+    limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0
+) -> str:
     """List one page of available reports."""
     return json.dumps(_c().list_reports(limit=limit, offset=offset), indent=2)
 
@@ -1810,7 +1814,9 @@ def get_report(report_id: str) -> str:
 
 
 @mcp.tool(annotations=READ)
-def list_share_links(limit: ListLimit = catalog.DEFAULT_LIMIT, last_key: str = "") -> str:
+def list_share_links(
+    limit: ListLimit = catalog.DEFAULT_LIMIT, last_key: str = ""
+) -> str:
     """List one page of document share links."""
     return json.dumps(_c().list_share_links(limit=limit, last_key=last_key), indent=2)
 
@@ -1847,7 +1853,9 @@ def delete_share_link(link_id: str, confirm: bool = False) -> str:
 
 
 @mcp.tool(annotations=READ)
-def list_mailroom(limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0) -> str:
+def list_mailroom(
+    limit: ListLimit = catalog.DEFAULT_LIMIT, offset: ListOffset = 0
+) -> str:
     """List one page of items in the mailroom."""
     return json.dumps(_c().list_mailroom(limit=limit, offset=offset), indent=2)
 
@@ -1929,14 +1937,18 @@ def _live_resource(read):
     except FilevineClientError as exc:
         raise ResourceError(exc.public_message) from None
     except Exception:
-        logger.warning("Filevine resource read failed", extra={"event": "resource_read_failed"})
+        logger.warning(
+            "Filevine resource read failed", extra={"event": "resource_read_failed"}
+        )
         raise ResourceError(
             "UPSTREAM_ERROR: Filevine resource could not be read. Check configuration and try again."
         ) from None
 
 
 @mcp.resource(
-    "filevine://project_types", name="project_types", title="Project types",
+    "filevine://project_types",
+    name="project_types",
+    title="Project types",
     description=f"First page of project types, up to {catalog.DEFAULT_LIMIT} entries. "
     "Use the project types tool for later pages.",
     mime_type="application/json",
@@ -1946,7 +1958,9 @@ def project_types_resource() -> str:
 
 
 @mcp.resource(
-    "filevine://classifications", name="classifications", title="Document classifications",
+    "filevine://classifications",
+    name="classifications",
+    title="Document classifications",
     mime_type="application/json",
 )
 def classifications_resource() -> str:
@@ -1955,7 +1969,9 @@ def classifications_resource() -> str:
 
 
 @mcp.resource(
-    "filevine://capabilities", name="capabilities", title="Server capabilities",
+    "filevine://capabilities",
+    name="capabilities",
+    title="Server capabilities",
     mime_type="application/json",
 )
 async def capabilities_resource() -> str:
@@ -1965,47 +1981,64 @@ async def capabilities_resource() -> str:
     resources = await mcp.list_resources()
     operations = {tool.name: catalog.operation(tool) for tool in tools}
     counts = Counter(operations.values())
-    return json.dumps({
-        "name": mcp.name,
-        "version": mcp.version,
-        "counts": {
-            **{key: counts[key] for key in "RWD"},
-            "U": 0, "prompts": len(prompts), "resources": len(resources),
+    return json.dumps(
+        {
+            "name": mcp.name,
+            "version": mcp.version,
+            "counts": {
+                **{key: counts[key] for key in "RWD"},
+                "U": 0,
+                "prompts": len(prompts),
+                "resources": len(resources),
+            },
+            "tools": {
+                tool.name: {
+                    "class": operations[tool.name],
+                    "confirm": "confirm" in tool.input_schema["properties"],
+                    **catalog.tool_metadata(tool),
+                }
+                for tool in tools
+            },
+            "prompts": {
+                p.name: [arg.name for arg in p.arguments or []] for p in prompts
+            },
+            "resources": sorted(str(r.uri) for r in resources),
         },
-        "tools": {
-            tool.name: {
-                "class": operations[tool.name],
-                "confirm": "confirm" in tool.input_schema["properties"],
-                **catalog.tool_metadata(tool),
-            }
-            for tool in tools
-        },
-        "prompts": {p.name: [arg.name for arg in p.arguments or []] for p in prompts},
-        "resources": sorted(str(r.uri) for r in resources),
-    }, sort_keys=True)
+        sort_keys=True,
+    )
 
 
 @mcp.resource(
-    "filevine://schema/{entity}", name="write_schema", title="Writable fields",
+    "filevine://schema/{entity}",
+    name="write_schema",
+    title="Writable fields",
     mime_type="application/json",
 )
 async def write_schema(entity: str) -> str:
     """Create and update inputs for a registered entity, such as project, contact or task."""
     schemas = {
-        t.name: t.input_schema for t in await mcp.list_tools()
+        t.name: t.input_schema
+        for t in await mcp.list_tools()
         if t.name in {f"create_{entity}", f"update_{entity}"}
     }
     if not schemas:
-        raise ResourceError("NOT_FOUND: Unknown entity. Check filevine://capabilities for writable entities.")
-    return json.dumps({
-        "entity": entity,
-        "identifiers": "Plain Filevine IDs may contain ASCII letters, digits, dots, hyphens, underscores and tildes.",
-        "tools": schemas,
-    }, sort_keys=True)
+        raise ResourceError(
+            "NOT_FOUND: Unknown entity. Check filevine://capabilities for writable entities."
+        )
+    return json.dumps(
+        {
+            "entity": entity,
+            "identifiers": "Plain Filevine IDs may contain ASCII letters, digits, dots, hyphens, underscores and tildes.",
+            "tools": schemas,
+        },
+        sort_keys=True,
+    )
 
 
 @mcp.resource(
-    "filevine://guide/workflows", name="workflows", title="Working with projects",
+    "filevine://guide/workflows",
+    name="workflows",
+    title="Working with projects",
     mime_type="text/markdown",
 )
 def workflows_resource() -> str:
@@ -2057,7 +2090,9 @@ Use decimal amounts in the project's currency. Separate currencies and leave mis
 
 
 @mcp.resource(
-    "filevine://reference/safety", name="safety", title="Access, changes and error recovery",
+    "filevine://reference/safety",
+    name="safety",
+    title="Access, changes and error recovery",
     mime_type="text/markdown",
 )
 async def safety_resource() -> str:
@@ -2119,7 +2154,9 @@ request values, document links and vendor response bodies. Keep results and sign
 
 
 @mcp.resource(
-    "filevine://security-notes", name="security_notes", title="Security notes",
+    "filevine://security-notes",
+    name="security_notes",
+    title="Security notes",
     mime_type="text/markdown",
 )
 async def security_notes_resource() -> str:

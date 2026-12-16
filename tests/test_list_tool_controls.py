@@ -267,15 +267,22 @@ def test_ordering_defaults_avoid_oldest_first() -> None:
 def test_page_metadata_preserves_envelopes_and_continuations():
     from filevine_mcp.client import _page
 
-    payload = {"data": {"items": [1, 2, 3]}, "TotalCount": 5, "meta": {"source": "test"}}
+    payload = {
+        "data": {"items": [1, 2, 3]},
+        "TotalCount": 5,
+        "meta": {"source": "test"},
+    }
     page = _page(payload, 2, {"offset": 0})
     assert payload["data"]["items"] == [1, 2, 3]
     assert page == {
         "data": {"items": [1, 2]},
         "TotalCount": 5,
         "meta": {
-            "source": "test", "returned": 2, "requested_limit": 2,
-            "has_more": True, "next_offset": 2,
+            "source": "test",
+            "returned": 2,
+            "requested_limit": 2,
+            "has_more": True,
+            "next_offset": 2,
         },
     }
     end = _page({"items": [1], "totalCount": 5}, 2, {"offset": 4})
@@ -285,7 +292,9 @@ def test_page_metadata_preserves_envelopes_and_continuations():
     links = {"ShareLinks": [1], "LastKey": "next"}
     assert _page(links, 1, {"limit": 1})["meta"]["next_last_key"] == "next"
     assert _page(["team"])["meta"] == {
-        "returned": 1, "requested_limit": None, "has_more": None,
+        "returned": 1,
+        "requested_limit": None,
+        "has_more": None,
     }
 
 

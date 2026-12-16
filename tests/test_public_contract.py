@@ -37,7 +37,12 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
             response = await client.read_resource("filevine://capabilities")
             data = json.loads(response.contents[0].text)
             assert data["counts"] == {
-                "R": 71, "W": 60, "D": 16, "U": 0, "prompts": 3, "resources": 6,
+                "R": 71,
+                "W": 60,
+                "D": 16,
+                "U": 0,
+                "prompts": 3,
+                "resources": 6,
             }
             assert data["version"] == __version__ == "0.4.0"
             assert table("resources").keys() == (
@@ -46,7 +51,10 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
             documented_prompts = table("prompts")
             assert documented_prompts.keys() == {p.name for p in prompts}
             for p in prompts:
-                assert re.findall(r"`(\w+)`", documented_prompts[p.name][0]) == data["prompts"][p.name]
+                assert (
+                    re.findall(r"`(\w+)`", documented_prompts[p.name][0])
+                    == data["prompts"][p.name]
+                )
             documented = table("tools")
             assert data["tools"].keys() == tools.keys() == documented.keys()
             expected_confirm = {name for name, _ in CONFIRMATION_GATES}
@@ -58,7 +66,11 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
                 assert hints.open_world_hint is True
                 if name.startswith(("get_", "list_", "search_")):
                     effect = "Read"
-                    assert hints.read_only_hint and hints.idempotent_hint and not hints.destructive_hint
+                    assert (
+                        hints.read_only_hint
+                        and hints.idempotent_hint
+                        and not hints.destructive_hint
+                    )
                 elif name.startswith(("archive_", "delete_", "remove_")):
                     effect = "Delete"
                     assert hints.destructive_hint and not hints.read_only_hint
@@ -72,7 +84,9 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
                 assert data["tools"][name]["class"] == effect[0]
                 assert documented[name][0] == effect
                 assert ("confirm" in props) == (name in expected_confirm)
-                assert documented[name][2] == ("Yes" if name in expected_confirm else "No")
+                assert documented[name][2] == (
+                    "Yes" if name in expected_confirm else "No"
+                )
                 if name in expected_confirm:
                     assert props["confirm"]["type"] == "boolean"
                     assert props["confirm"]["default"] is False
@@ -104,13 +118,16 @@ def test_readme_invoice_example_matches_offline_result(monkeypatch):
     example = json.loads(README.split("```json\n")[1].split("```")[0])
     session = Session([Response(body={"Items": example["Items"]})])
     monkeypatch.setattr(server, "_c", lambda: make_client(session))
-    assert json.loads(server.get_project_invoices(project_id="42", limit=50, offset=0)) == example
+    assert (
+        json.loads(server.get_project_invoices(project_id="42", limit=50, offset=0))
+        == example
+    )
     assert session.calls[0][1].endswith("/billing/projects/42/invoices")
 
 
 def test_package_version_and_environment_metadata():
     registry = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
-    package, = registry["packages"]
+    (package,) = registry["packages"]
     assert package["version"] == registry["version"] == __version__
     assert package["transport"]["type"] == "stdio"
     for name in ("pyproject.toml", "uv.lock"):
@@ -119,4 +136,6 @@ def test_package_version_and_environment_metadata():
     env = (ROOT / ".env.example").read_text(encoding="utf-8")
     keys = set(re.findall(r"^([A-Z_]+)=", env, re.M))
     assert keys == {item["name"] for item in package["environmentVariables"]}
-    assert keys == set(re.findall(r"^\| `([A-Z_]+)` \|", README.split("### Error handling")[0], re.M))
+    assert keys == set(
+        re.findall(r"^\| `([A-Z_]+)` \|", README.split("### Error handling")[0], re.M)
+    )

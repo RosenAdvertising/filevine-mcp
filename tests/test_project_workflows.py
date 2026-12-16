@@ -19,12 +19,14 @@ async def read(client, name, **arguments):
 
 
 def test_billing_project_with_no_line_items(monkeypatch):
-    session = Session([
-        Response(body={"currency": "USD"}),
-        Response(body={"Items": []}),
-        Response(body={"unbilledAmount": None, "lineItems": []}),
-        Response(body={"Items": []}),
-    ])
+    session = Session(
+        [
+            Response(body={"currency": "USD"}),
+            Response(body={"Items": []}),
+            Response(body={"unbilledAmount": None, "lineItems": []}),
+            Response(body={"Items": []}),
+        ]
+    )
     monkeypatch.setattr(server, "_c", lambda: make_client(session))
 
     async def review():
@@ -57,7 +59,9 @@ def test_billing_project_with_no_line_items(monkeypatch):
 
 
 def test_intake_uses_linked_contacts_and_nonblank_project_search(monkeypatch):
-    session = Session([Response(body={"Items": [{"contactId": "7"}]}), Response(body=[])])
+    session = Session(
+        [Response(body={"Items": [{"contactId": "7"}]}), Response(body=[])]
+    )
     monkeypatch.setattr(server, "_c", lambda: make_client(session))
 
     async def check():
@@ -65,9 +69,13 @@ def test_intake_uses_linked_contacts_and_nonblank_project_search(monkeypatch):
             contacts = await read(client, "get_project_contacts", project_id="42")
             assert contacts["Items"][0]["contactId"] == "7"
             for query in ("", "  "):
-                result = await client.call_tool("search_documents", {"query": query, "project_id": "42"})
+                result = await client.call_tool(
+                    "search_documents", {"query": query, "project_id": "42"}
+                )
                 assert result.is_error and "query" in result.content[0].text
-            page = await read(client, "search_documents", query="intake", project_id="42")
+            page = await read(
+                client, "search_documents", query="intake", project_id="42"
+            )
             assert page["Items"] == []
 
     asyncio.run(check())
@@ -75,32 +83,52 @@ def test_intake_uses_linked_contacts_and_nonblank_project_search(monkeypatch):
     assert session.calls[0][1].endswith("/projects/42/contacts")
     method, url, kwargs = session.calls[1]
     assert method == "GET" and url.endswith("/DocumentSearch")
-    assert kwargs["params"] == {"searchTerm": "intake", "projectId": "42", "limit": 50, "offset": 0}
+    assert kwargs["params"] == {
+        "searchTerm": "intake",
+        "projectId": "42",
+        "limit": 50,
+        "offset": 0,
+    }
 
 
 @pytest.mark.parametrize("interrupted", [False, True])
 def test_invoice_pages_cover_201_records_or_report_partial(monkeypatch, interrupted):
     invoices = [{"invoiceId": str(i)} for i in range(201)]
-    session = Session([
-        Response(body={"Items": invoices[:200], "totalCount": 201}),
-        Response(status=503) if interrupted else Response(body={"Items": invoices[200:]}),
-        Response(body={"Items": []}),
-    ])
+    session = Session(
+        [
+            Response(body={"Items": invoices[:200], "totalCount": 201}),
+            Response(status=503)
+            if interrupted
+            else Response(body={"Items": invoices[200:]}),
+            Response(body={"Items": []}),
+        ]
+    )
     monkeypatch.setattr(server, "_c", lambda: make_client(session))
 
     async def review():
         async with Client(server.mcp, cache=None) as client:
-            first = await read(client, "get_project_invoices", project_id="42", limit=200)
+            first = await read(
+                client, "get_project_invoices", project_id="42", limit=200
+            )
             assert first["totalCount"] == 201
             assert first["meta"] == {
-                "requested_limit": 200, "returned": 200, "has_more": True, "next_offset": 200,
+                "requested_limit": 200,
+                "returned": 200,
+                "has_more": True,
+                "next_offset": 200,
             }
-            args = {"project_id": "42", "limit": 200, "offset": first["meta"]["next_offset"]}
+            args = {
+                "project_id": "42",
+                "limit": 200,
+                "offset": first["meta"]["next_offset"],
+            }
             result = await client.call_tool("get_project_invoices", args)
             if interrupted:
                 assert result.is_error
                 assert "UPSTREAM_ERROR" in result.content[0].text
-                prompt = await client.get_prompt("billing_workflow", {"project_id": "42"})
+                prompt = await client.get_prompt(
+                    "billing_workflow", {"project_id": "42"}
+                )
                 assert "Mark totals partial" in prompt.messages[0].content.text
                 return
             assert not result.is_error
@@ -125,7 +153,9 @@ def test_archive_and_deadline_deletion_keep_their_distinct_inputs(monkeypatch):
         async with Client(server.mcp, cache=None) as client:
             refused = await client.call_tool("archive_project", {"project_id": "42"})
             assert refused.is_error and not session.calls
-            archive = await client.call_tool("archive_project", {"project_id": "42", "confirm": True})
+            archive = await client.call_tool(
+                "archive_project", {"project_id": "42", "confirm": True}
+            )
             assert not archive.is_error
             deadline = await client.call_tool(
                 "delete_project_deadline", {"project_id": "42", "deadline_id": "7"}
