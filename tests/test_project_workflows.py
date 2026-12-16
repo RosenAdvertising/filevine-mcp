@@ -7,15 +7,21 @@ import re
 
 import pytest
 from mcp import Client
+from mcp.types import ContentBlock, TextContent
 
 from fakes import Response, Session, make_client
 from filevine_mcp import server
 
 
+def content_text(block: ContentBlock) -> str:
+    assert isinstance(block, TextContent)
+    return block.text
+
+
 async def read(client, name, **arguments):
     result = await client.call_tool(name, arguments)
     assert not result.is_error, result.content
-    return json.loads(result.content[0].text)
+    return json.loads(content_text(result.content[0]))
 
 
 def test_billing_project_with_no_line_items(monkeypatch):
@@ -32,7 +38,7 @@ def test_billing_project_with_no_line_items(monkeypatch):
     async def review():
         async with Client(server.mcp, cache=None) as client:
             prompt = await client.get_prompt("billing_workflow", {"project_id": "42"})
-            body = prompt.messages[0].content.text
+            body = content_text(prompt.messages[0].content)
             assert "Only for a known item ID" in body
             assert "Never infer zero" in body
             assert "report them as unknown" in body
@@ -72,7 +78,7 @@ def test_intake_uses_linked_contacts_and_nonblank_project_search(monkeypatch):
                 result = await client.call_tool(
                     "search_documents", {"query": query, "project_id": "42"}
                 )
-                assert result.is_error and "query" in result.content[0].text
+                assert result.is_error and "query" in content_text(result.content[0])
             page = await read(
                 client, "search_documents", query="intake", project_id="42"
             )
@@ -125,14 +131,14 @@ def test_invoice_pages_cover_201_records_or_report_partial(monkeypatch, interrup
             result = await client.call_tool("get_project_invoices", args)
             if interrupted:
                 assert result.is_error
-                assert "UPSTREAM_ERROR" in result.content[0].text
+                assert "UPSTREAM_ERROR" in content_text(result.content[0])
                 prompt = await client.get_prompt(
                     "billing_workflow", {"project_id": "42"}
                 )
-                assert "Mark totals partial" in prompt.messages[0].content.text
+                assert "Mark totals partial" in content_text(prompt.messages[0].content)
                 return
             assert not result.is_error
-            second = json.loads(result.content[0].text)
+            second = json.loads(content_text(result.content[0]))
             assert first["Items"] + second["Items"] == invoices
             args["offset"] = second["meta"]["next_offset"]
             last = await read(client, "get_project_invoices", **args)

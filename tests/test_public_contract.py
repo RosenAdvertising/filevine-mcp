@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from mcp import Client
+from mcp.types import TextResourceContents
 
 from fakes import Response, Session, make_client
 from filevine_mcp import __version__, server
@@ -35,6 +36,7 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
             resources = (await client.list_resources()).resources
             templates = (await client.list_resource_templates()).resource_templates
             response = await client.read_resource("filevine://capabilities")
+            assert isinstance(response.contents[0], TextResourceContents)
             data = json.loads(response.contents[0].text)
             assert data["counts"] == {
                 "R": 71,
@@ -63,6 +65,7 @@ def test_registry_and_readme_agree_on_effects_and_inputs():
                 props = tool.input_schema["properties"]
                 assert tool.title and all(p.get("description") for p in props.values())
                 hints = tool.annotations
+                assert hints is not None
                 assert hints.open_world_hint is True
                 if name.startswith(("get_", "list_", "search_")):
                     effect = "Read"
@@ -101,6 +104,7 @@ def test_local_write_schema_uses_registered_parameters_only(monkeypatch):
     async def check():
         async with Client(server.mcp, cache=None) as client:
             schema = await client.read_resource("filevine://schema/project")
+            assert isinstance(schema.contents[0], TextResourceContents)
             data = json.loads(schema.contents[0].text)
             assert set(data["tools"]) == {"create_project", "update_project"}
             assert data["tools"]["update_project"]["required"] == ["project_id"]
@@ -137,5 +141,5 @@ def test_package_version_and_environment_metadata():
     keys = set(re.findall(r"^([A-Z_]+)=", env, re.M))
     assert keys == {item["name"] for item in package["environmentVariables"]}
     assert keys == set(
-        re.findall(r"^\| `([A-Z_]+)` \|", README.split("### Error handling")[0], re.M)
+        re.findall(r"^\| `([A-Z_]+)` +\|", README.split("### Error handling")[0], re.M)
     )

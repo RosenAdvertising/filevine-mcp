@@ -95,20 +95,35 @@ class SafeMCPServer(MCPServer):
 
 # Explicit MCP hints describe effects independently of any legacy inputs.
 READ = ToolAnnotations(
-    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 CREATE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=False,
+    open_world_hint=True,
 )
 UPDATE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 DELETE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 # Financial posts, finalization and bulk removals can affect new records on retry.
 IRREVERSIBLE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=False,
+    open_world_hint=True,
 )
 
 
@@ -118,7 +133,7 @@ mcp = SafeMCPServer(
     version=filevine_mcp.__version__,
     instructions=(
         "Filevine calls a matter a project. Read projects, contacts, documents, tasks "
-        "and billing. You can also create and update records, post payments, archive "
+        "and billing. You can also create and edit records, post payments, archive "
         "projects and delete records including deadlines. A list returns one page. "
         "Label incomplete results and totals partial. Billing items require a known ID.\n\n"
         "Order the work by project. Start with get_current_user and list_projects, "
@@ -188,6 +203,8 @@ def _safe_tool(*args, **kwargs):
         kwargs.setdefault("title", fn.__name__.replace("_", " ").capitalize())
         registered = _raw_tool(*args, **kwargs)(wrapped)
         tool = mcp._tool_manager.get_tool(fn.__name__)
+        if tool is None:
+            raise RuntimeError(f"Tool registration failed for {fn.__name__}")
         catalog.describe_parameters(tool.parameters["properties"])
         return registered
 

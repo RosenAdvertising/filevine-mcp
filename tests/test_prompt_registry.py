@@ -6,6 +6,7 @@ import re
 import unittest
 
 from mcp import Client
+from mcp.types import TextContent, TextResourceContents
 
 from filevine_mcp import server
 
@@ -17,10 +18,15 @@ async def _guidance():
         for prompt in (await client.list_prompts()).prompts:
             args = {a.name: "42" for a in prompt.arguments or []}
             result = await client.get_prompt(prompt.name, arguments=args)
-            body = "\n".join(m.content.text for m in result.messages)
+            parts = []
+            for message in result.messages:
+                assert isinstance(message.content, TextContent)
+                parts.append(message.content.text)
+            body = "\n".join(parts)
             prompts[prompt.name] = (prompt.description or "") + "\n" + body
         resources = (await client.list_resources()).resources
         notes = await client.read_resource("filevine://security-notes")
+        assert isinstance(notes.contents[0], TextResourceContents)
         return tools, prompts, resources, notes.contents[0].text
 
 

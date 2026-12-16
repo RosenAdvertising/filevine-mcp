@@ -8,6 +8,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 from mcp import Client
+from mcp.types import TextContent
 
 # Both fakes and server import the client, which resolves credentials on import.
 os.environ.update(
@@ -28,7 +29,7 @@ class OfflineSession:
         self.headers = {}
         self.calls = []
         self.mutations = []
-        self.failure = None
+        self.failure: Exception | Response | None = None
 
     def request(self, method, url, **kwargs):
         self.calls.append((method, url, kwargs))
@@ -76,6 +77,7 @@ def gold_adapter(monkeypatch, tmp_path):
                 try:
                     result = await client.call_tool("get_current_user", {})
                     assert result.is_error
+                    assert isinstance(result.content[0], TextContent)
                     return result.content[0].text
                 finally:
                     session.failure = None
